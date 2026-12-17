@@ -1,0 +1,3628 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة فيديوك</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Roboto', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ytred: {
+              DEFAULT: '#FF0033',
+              hover: '#CC0000',
+              soft: '#FFE5EA',
+            },
+            ytbg: '#FFFFFF',
+            ytsurface: '#F9F9F9',
+            ytchip: '#F2F2F2',
+            ytchiphover: '#E5E5E5',
+            ytink: '#0F0F0F',
+            ytmuted: '#606060',
+            ytline: '#E5E5E5',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: 'Cairo', 'Roboto', system-ui, sans-serif;
+      background-color: #FFFFFF;
+      color: #0F0F0F;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F9F9F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D4D4D4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B0B0B0;
+    }
+
+    @keyframes ytToastIn {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+
+    .shorts-feed-container {
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      height: calc(100dvh - 8.5rem);
+      min-height: 520px;
+      max-height: 820px;
+    }
+
+    @media (min-width: 1024px) {
+      .shorts-feed-container {
+        height: calc(100dvh - 6.5rem);
+      }
+    }
+
+    .shorts-slide-item {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      height: 100%;
+      min-height: 100%;
+    }
+
+    .shorts-vertical-stage {
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 9 / 16;
+      max-height: 100%;
+    }
+
+    .animate-yt-toast {
+      animation: ytToastIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-ytbg text-ytink min-h-screen w-full max-w-[100vw] flex flex-col overflow-x-clip">
+
+  <!-- مدخل اختيار ملف الفيديو من الجهاز -->
+  <input
+    id="deviceVideoPickerInput"
+    type="file"
+    accept="video/*"
+    class="hidden"
+  />
+
+  <!-- ===================================================================== -->
+  <!-- 1. الشريط العلوي الثابت بأسلوب يوتيوب (قائمة + شعار + بحث + نشر + حساب) -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 h-14 bg-white/95 backdrop-blur-sm border-b border-ytline">
+    <div class="h-full px-3 sm:px-5 flex items-center justify-between gap-3 sm:gap-5">
+
+      <!-- يمين الشريط (RTL): زر طي القائمة + شعار منصة فيديوك -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button
+          id="mobileMenuToggleBtn"
+          type="button"
+          aria-label="تبديل القائمة الجانبية"
+          class="w-10 h-10 rounded-full hover:bg-ytchip active:bg-ytchiphover flex items-center justify-center text-ytink transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <button
+          id="brandLogoBtn"
+          type="button"
+          class="flex items-center focus:outline-none text-right px-1"
+        >
+          <span class="text-base sm:text-lg font-extrabold tracking-tight text-ytink">منصة فيديوك</span>
+        </button>
+
+        <button
+          id="openFirebaseConfigBtn"
+          type="button"
+          class="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full bg-ytchip hover:bg-ytchiphover text-[11px] font-bold text-ytink transition-colors shrink-0"
+        >
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-[#606060]"></span>
+          <span id="cloudStatusLabel">معاينة محلية</span>
+        </button>
+      </div>
+
+      <!-- وسط الشريط: شريط بحث كبسولي مع زر بحث -->
+      <div class="flex-1 min-w-0 max-w-2xl mx-0.5 sm:mx-4">
+        <div class="flex items-center h-9 sm:h-10 rounded-full border border-[#CCCCCC] focus-within:border-[#065FD4] bg-white overflow-hidden shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)]">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="بحث..."
+            class="flex-1 min-w-0 h-full px-2.5 sm:px-4 text-xs sm:text-sm text-ytink placeholder-ytmuted bg-transparent focus:outline-none"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            title="مسح البحث"
+            class="hidden px-2.5 h-full text-ytmuted hover:text-ytink flex items-center justify-center"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          <button
+            id="searchSubmitBtn"
+            type="button"
+            aria-label="بحث"
+            class="h-full px-2.5 sm:px-5 bg-ytsurface hover:bg-ytchip border-r border-[#D3D3D3] text-ytink flex items-center justify-center transition-colors shrink-0"
+          >
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- يسار الشريط (RTL): زر نشر فيديو + جرس الإشعارات + أفاتار الحساب + تسجيل خروج -->
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <button
+          id="headerPublishDeviceBtn"
+          type="button"
+          class="flex items-center gap-2 h-10 sm:h-11 px-4 rounded-full bg-ytchip hover:bg-ytchiphover text-ytink text-xs sm:text-sm font-extrabold transition-colors"
+        >
+          <svg class="w-5 h-5 text-ytred shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span class="hidden md:inline">نشر فيديو</span>
+        </button>
+
+        <button
+          id="headerNotificationsBtn"
+          type="button"
+          aria-label="الإشعارات"
+          class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-ytsurface hover:bg-ytchip text-ytink flex items-center justify-center transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span
+            id="headerNotifBadge"
+            class="hidden top-1 left-1 min-w-[16px] h-[16px] px-1 rounded-full bg-ytred text-white text-[10px] font-bold items-center justify-center"
+          >
+            0
+          </span>
+        </button>
+
+        <button
+          id="headerProfileBtn"
+          type="button"
+          title="الحساب الشخصي"
+          class="flex items-center gap-2.5 h-10 sm:h-11 pl-3 pr-1.5 rounded-full bg-ytsurface hover:bg-ytchip transition-colors"
+        >
+          <span
+            id="headerAvatarBox"
+            class="w-8 h-8 rounded-full bg-ytred text-white text-xs font-extrabold flex items-center justify-center shrink-0"
+          >
+            ف
+          </span>
+          <span id="headerUserName" class="hidden xl:inline text-xs font-bold text-ytink max-w-[110px] truncate">
+            مستخدم فيديوك
+          </span>
+        </button>
+
+        <button
+          id="headerLogoutBtn"
+          type="button"
+          title="تسجيل خروج"
+          class="hidden sm:inline-flex items-center gap-1 h-9 px-3 rounded-full border border-ytline hover:bg-ytchip text-xs font-bold text-ytink transition-colors"
+        >
+          <span>تسجيل خروج</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. الهيكل الرئيسي: قائمة يوتيوب الجانبية القابلة للطي + المحتوى      -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 flex relative">
+
+    <!-- خلفية للموبايل عند فتح القائمة الجانبية -->
+    <div
+      id="sidebarBackdrop"
+      class="fixed inset-0 z-40 bg-black/40 hidden lg:hidden"
+    ></div>
+
+    <!-- القائمة الجانبية اليسرى/اليمنى (RTL: ثابتة على يمين المحتوى، قابلة للطي) -->
+    <aside
+      id="sidebarNav"
+      class="fixed lg:sticky lg:top-14 top-14 right-0 z-40 h-[calc(100vh-3.5rem)] w-60 shrink-0 bg-white border-l border-ytline/70 px-3 py-3 flex flex-col justify-between overflow-y-auto translate-x-full lg:translate-x-0 transition-all duration-200"
+    >
+      <div class="space-y-1">
+        <button
+          type="button"
+          data-nav="home"
+          class="nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+        >
+          <span class="flex items-center gap-4">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span class="nav-label">الصفحة الرئيسية</span>
+          </span>
+          <span id="sidebarVideoCountBadge" class="nav-badge text-xs font-bold px-2 py-0.5 rounded-full bg-ytchip text-ytmuted">
+            0
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="shorts"
+          class="nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+        >
+          <span class="flex items-center gap-4">
+            <svg class="w-5 h-5 shrink-0 text-ytred" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span class="nav-label">شورتس</span>
+          </span>
+          <span id="sidebarShortsCountBadge" class="nav-badge text-xs font-bold px-2 py-0.5 rounded-full bg-ytchip text-ytmuted">
+            0
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="subscriptions"
+          class="nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+        >
+          <span class="flex items-center gap-4">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+            </svg>
+            <span class="nav-label">الاشتراكات</span>
+          </span>
+          <span id="sidebarSubsCountBadge" class="nav-badge text-xs font-bold px-2 py-0.5 rounded-full bg-ytchip text-ytmuted">
+            0
+          </span>
+        </button>
+
+        <div class="my-2.5 border-t border-ytline"></div>
+
+        <button
+          type="button"
+          data-nav="profile"
+          class="nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+        >
+          <span class="flex items-center gap-4">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span class="nav-label">الحساب الشخصي</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="notifications"
+          class="nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+        >
+          <span class="flex items-center gap-4">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span class="nav-label">الإشعارات</span>
+          </span>
+          <span
+            id="sidebarNotifBadge"
+            class="nav-badge hidden text-xs font-bold px-2 py-0.5 rounded-full bg-ytred text-white"
+          >
+            0
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="publish"
+          class="nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+        >
+          <span class="flex items-center gap-4">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="nav-label">نشر فيديو</span>
+          </span>
+        </button>
+
+        <div class="my-2.5 border-t border-ytline"></div>
+
+        <button
+          id="sidebarLogoutBtn"
+          type="button"
+          class="w-full flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm font-semibold text-ytink hover:bg-ytchip transition-colors"
+        >
+          <svg class="w-5 h-5 text-ytmuted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span class="nav-label">تسجيل خروج</span>
+        </button>
+      </div>
+
+      <div class="pt-3 border-t border-ytline text-[11px] text-ytmuted leading-relaxed nav-footer">
+        <p class="font-bold text-ytink">منصة فيديوك</p>
+        <p class="mt-0.5">نشر مباشر من الجهاز • تفاعل فوري</p>
+      </div>
+    </aside>
+
+    <!-- منطقة المحتوى الرئيسية -->
+    <main class="flex-1 min-w-0 w-full px-3 sm:px-5 lg:px-6 pb-24 lg:pb-10">
+
+      <!-- =============================================================== -->
+      <!-- العرض 1: الصفحة الرئيسية بأسلوب يوتيوب (شرائح التصنيف + شبكة 16:9) -->
+      <!-- =============================================================== -->
+      <section id="view-home" class="space-y-4">
+        <!-- شريط فلاتر التصنيفات الأفقي + زر شورتس -->
+        <div class="sticky top-14 z-20 bg-white/95 backdrop-blur-xs py-2.5 border-b border-ytline/60 flex items-center justify-between gap-2 w-full">
+          <div class="flex items-center gap-3 min-w-0 flex-1 overflow-x-auto no-scrollbar py-0.5">
+            <button
+              id="homeOpenShortsBtn"
+              type="button"
+              class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ytred hover:bg-ytred-hover text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shadow-xs"
+            >
+              <span>▶</span>
+              <span>شورتس</span>
+            </button>
+            <div id="categoryChipsContainer" class="flex items-center gap-2 sm:gap-3">
+              <!-- تُنشأ ديناميكياً -->
+            </div>
+          </div>
+          <button
+            id="resetFiltersBtn"
+            type="button"
+            class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+          >
+            إعادة ضبط
+          </button>
+        </div>
+
+        <!-- شبكة الفيديوهات 16:9 -->
+        <div
+          id="videosGrid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-7 pt-1"
+        ></div>
+
+        <!-- حالة الفراغ الأولية (لا توجد فيديوهات بعد) -->
+        <div
+          id="emptyVideosState"
+          class="hidden flex-col items-center justify-center text-center py-16 px-4 my-4 rounded-2xl bg-ytsurface border border-ytline"
+        >
+          <div class="w-16 h-16 rounded-full bg-ytred-soft text-ytred flex items-center justify-center mb-4">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h2 id="emptyStateTitle" class="text-lg sm:text-xl font-extrabold text-ytink mb-1.5">
+            لا توجد فيديوهات منشورة بعد في منصة فيديوك
+          </h2>
+          <p id="emptyStateSubtitle" class="text-xs sm:text-sm text-ytmuted max-w-md mb-6 leading-relaxed">
+            اختر أي مقطع فيديو من جهازك الآن ليظهر في الصفحة الرئيسية وتتمكن من مشاهدته والتفاعل معه.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              id="emptyPublishDeviceBtn"
+              type="button"
+              class="inline-flex items-center gap-2 bg-ytred hover:bg-ytred-hover text-white text-sm font-bold px-5 py-2.5 rounded-full transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>نشر فيديو من الجهاز</span>
+            </button>
+            <button
+              id="emptyClearFilterBtn"
+              type="button"
+              class="hidden px-4 py-2.5 rounded-full bg-ytchip hover:bg-ytchiphover text-xs sm:text-sm font-bold text-ytink"
+            >
+              عرض الكل
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- العرض 1.5: الاشتراكات                                             -->
+      <!-- =============================================================== -->
+      <section id="view-subscriptions" class="hidden pt-4 space-y-5">
+        <div class="flex items-center justify-between border-b border-ytline pb-3">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-ytink">الاشتراكات</h1>
+            <p id="subscriptionsSummaryText" class="text-xs text-ytmuted mt-0.5">0 قناة مشترك بها</p>
+          </div>
+          <button
+            type="button"
+            data-back-home
+            class="px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+          >
+            الصفحة الرئيسية
+          </button>
+        </div>
+
+        <div id="subscriptionsVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-7"></div>
+
+        <div id="subscriptionsEmptyState" class="hidden flex-col items-center justify-center text-center py-14 px-4 rounded-2xl bg-ytsurface border border-ytline">
+          <p class="text-sm font-bold text-ytink mb-1">لا توجد فيديوهات من قنوات مشترك بها حالياً</p>
+          <p class="text-xs text-ytmuted mb-4">اشترك في أي قناة أو انشر فيديو جديد من جهازك.</p>
+          <button
+            type="button"
+            data-back-home
+            class="px-4 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold"
+          >
+            استكشاف الفيديوهات
+          </button>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- العرض 1.25: فيديوهات الشورتس (عرض عمودي كامل + تقليب + تفاعل) -->
+      <!-- =============================================================== -->
+      <section id="view-shorts" class="hidden pt-2 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 pb-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-ytred text-white text-xs font-black">▶</span>
+            <h1 class="text-base sm:text-lg font-extrabold text-ytink">Shorts</h1>
+            <span id="shortsCounterLabel" class="text-xs font-bold text-ytmuted">0 / 0</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button
+              id="shortsPublishBtn"
+              type="button"
+              class="px-4 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer"
+            >
+              + نشر شورتس
+            </button>
+            <button
+              type="button"
+              data-back-home
+              class="px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs sm:text-sm font-extrabold text-ytink transition-colors cursor-pointer"
+            >
+              الرئيسية
+            </button>
+          </div>
+        </div>
+
+        <div id="shortsEmptyState" class="hidden flex-col items-center justify-center text-center py-14 px-4 rounded-2xl bg-ytsurface border border-ytline">
+          <p class="text-base font-extrabold text-ytink mb-1">لا توجد مقاطع شورتس منشورة بعد</p>
+          <p class="text-xs sm:text-sm text-ytmuted max-w-md mb-5">
+            اختر مقطع فيديو من جهازك واختر نوع "شورتس (عمودي)" لتظهر الفيديوهات عمودياً وتقلّب بينها.
+          </p>
+          <button
+            id="shortsEmptyPublishBtn"
+            type="button"
+            class="px-5 py-2.5 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs sm:text-sm font-bold cursor-pointer"
+          >
+            نشر شورتس الآن
+          </button>
+        </div>
+
+        <div class="relative flex items-center justify-center gap-3">
+          <div
+            id="shortsFeedContainer"
+            class="shorts-feed-container w-full overflow-y-auto no-scrollbar"
+          ></div>
+
+          <div id="shortsFlipControls" class="hidden sm:flex flex-col gap-2 shrink-0">
+            <button
+              id="shortsPrevBtn"
+              type="button"
+              aria-label="الشورتس السابق"
+              title="السابق"
+              class="w-12 h-12 rounded-full bg-ytchip hover:bg-ytchiphover text-ytink text-base font-black flex items-center justify-center shadow-xs cursor-pointer"
+            >
+              ↑
+            </button>
+            <button
+              id="shortsNextBtn"
+              type="button"
+              aria-label="الشورتس التالي"
+              title="التالي"
+              class="w-12 h-12 rounded-full bg-ytchip hover:bg-ytchiphover text-ytink text-base font-black flex items-center justify-center shadow-xs cursor-pointer"
+            >
+              ↓
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- العرض 2: نشر فيديو جديد من الجهاز                               -->
+      <!-- =============================================================== -->
+      <section id="view-publish" class="hidden max-w-3xl mx-auto pt-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-lg sm:text-2xl font-extrabold text-ytink">نشر فيديو من الجهاز</h1>
+            <p class="text-xs sm:text-sm text-ytmuted mt-0.5">اختر ملف فيديو من جهازك وانشره فوراً على منصة فيديوك.</p>
+          </div>
+          <button
+            type="button"
+            data-back-home
+            class="px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+          >
+            إلغاء
+          </button>
+        </div>
+
+        <form id="publishVideoForm" class="bg-ytsurface border border-ytline rounded-2xl p-4 sm:p-6 space-y-5">
+          <div
+            id="dropzoneBox"
+            class="border-2 border-dashed border-[#CCCCCC] hover:border-ytred bg-white rounded-2xl p-6 text-center cursor-pointer transition-colors"
+          >
+            <div class="w-12 h-12 mx-auto rounded-full bg-ytred-soft text-ytred flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+            </div>
+            <p id="pickedFileNameLabel" class="text-sm font-extrabold text-ytink">
+              اضغط هنا لاختيار فيديو من جهازك
+            </p>
+            <p id="pickedFileMetaLabel" class="text-xs text-ytmuted mt-1">
+              يدعم ملفات MP4 و WebM وغيرها مباشرةً في المتصفح
+            </p>
+            <button
+              id="chooseFileInsideFormBtn"
+              type="button"
+              class="mt-4 inline-flex items-center gap-2 bg-ytred hover:bg-ytred-hover text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors"
+            >
+              <span>اختيار ملف فيديو</span>
+            </button>
+          </div>
+
+          <div id="uploadLivePreviewBox" class="hidden bg-white border border-ytline rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-ytmuted px-1">
+              <span>معاينة الفيديو المختار</span>
+              <span id="uploadDetectedDuration" class="text-ytink">00:00</span>
+            </div>
+            <video
+              id="uploadLivePreviewVideo"
+              controls
+              playsinline
+              class="w-full aspect-video max-h-80 rounded-xl bg-black object-contain"
+            ></video>
+          </div>
+
+          <div class="space-y-2">
+            <span class="block text-xs font-extrabold text-ytink">نوع المحتوى المنشور *</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex items-center justify-center gap-2 p-3 rounded-xl border border-[#CCCCCC] bg-white cursor-pointer has-[:checked]:border-ytred has-[:checked]:bg-ytred-soft/50 transition-colors">
+                <input
+                  type="radio"
+                  name="publishMediaType"
+                  id="publishTypeLongRadio"
+                  value="video"
+                  checked
+                  class="accent-ytred"
+                />
+                <span class="text-xs sm:text-sm font-extrabold text-ytink">فيديو كبير (16:9)</span>
+              </label>
+
+              <label class="flex items-center justify-center gap-2 p-3 rounded-xl border border-[#CCCCCC] bg-white cursor-pointer has-[:checked]:border-ytred has-[:checked]:bg-ytred-soft/50 transition-colors">
+                <input
+                  type="radio"
+                  name="publishMediaType"
+                  id="publishTypeShortsRadio"
+                  value="shorts"
+                  class="accent-ytred"
+                />
+                <span class="text-xs sm:text-sm font-extrabold text-ytink">شورتس (عمودي)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="publishTitleInput" class="block text-xs font-extrabold text-ytink mb-1.5">
+                عنوان الفيديو *
+              </label>
+              <input
+                id="publishTitleInput"
+                type="text"
+                required
+                maxlength="110"
+                placeholder="اكتب عنوان الفيديو"
+                class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="publishCategorySelect" class="block text-xs font-extrabold text-ytink mb-1.5">
+                التصنيف
+              </label>
+              <select
+                id="publishCategorySelect"
+                class="w-full bg-white text-ytink text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+              >
+                <option value="عام">عام</option>
+                <option value="ألعاب">ألعاب</option>
+                <option value="موسيقى">موسيقى</option>
+                <option value="تعليم">تعليم</option>
+                <option value="رياضة">رياضة</option>
+                <option value="تقنية">تقنية</option>
+                <option value="يوميات">يوميات</option>
+                <option value="ترفيه">ترفيه</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="publishDescriptionInput" class="block text-xs font-extrabold text-ytink mb-1.5">
+              الوصف
+            </label>
+            <textarea
+              id="publishDescriptionInput"
+              rows="3"
+              maxlength="600"
+              placeholder="أضف وصفاً للفيديو..."
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none resize-none"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button
+              id="cancelPublishBtn"
+              type="button"
+              class="px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+            >
+              إلغاء
+            </button>
+            <button
+              id="submitPublishVideoBtn"
+              type="submit"
+              class="px-6 py-2.5 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-60"
+            >
+              نشر الفيديو
+            </button>
+          </div>
+          <p id="publishProgressText" class="hidden text-xs font-bold text-ytink text-left"></p>
+        </form>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- العرض 3: صفحة المشاهدة بأسلوب يوتيوب (عمود رئيسي 16:9 + الفيديوهات التالية) -->
+      <!-- =============================================================== -->
+      <section id="view-watch" class="hidden pt-4">
+        <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- العمود الرئيسي (المشغل + العنوان + القناة + أزرار الكبسولة + الوصف + التعليقات) -->
+          <div class="lg:col-span-8 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <button
+                id="backFromWatchBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+              >
+                <span>→</span>
+                <span>العودة</span>
+              </button>
+              <span id="watchCategoryPill" class="px-3 py-1 rounded-full bg-ytchip text-xs font-bold text-ytink">
+                عام
+              </span>
+            </div>
+
+            <!-- مشغل الفيديو 16:9 -->
+            <div class="w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-xs">
+              <video
+                id="watchPlayerElement"
+                controls
+                autoplay
+                playsinline
+                class="w-full h-full object-contain bg-black"
+              ></video>
+            </div>
+
+            <!-- تنبيه إعادة ربط ملف الفيديو المحلي بعد تحديث الصفحة -->
+            <div
+              id="watchReattachBanner"
+              class="hidden flex-col sm:flex-row sm:items-center justify-between gap-3 bg-ytsurface border border-ytline rounded-2xl p-3.5"
+            >
+              <p class="text-xs font-semibold text-ytink">
+                تمت إعادة تحميل الصفحة؛ اختر ملف الفيديو من جهازك لتشغيله مرة أخرى.
+              </p>
+              <button
+                id="reattachLocalVideoBtn"
+                type="button"
+                class="px-4 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold shrink-0"
+              >
+                اختيار الفيديو من الجهاز
+              </button>
+            </div>
+
+            <!-- عنوان الفيديو -->
+            <h1 id="watchVideoTitle" class="text-base sm:text-xl font-extrabold text-ytink leading-snug"></h1>
+
+            <!-- شريط القناة وزر الاشتراك + مجموعة أزرار التفاعل الكبسولية -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
+              <!-- القناة + مشتركين + زر اشتراك (+1 / -1) -->
+              <div class="flex items-center justify-between sm:justify-start gap-3">
+                <div class="flex items-center gap-3">
+                  <div
+                    id="watchCreatorAvatar"
+                    class="w-10 h-10 rounded-full bg-ytred text-white text-sm font-extrabold flex items-center justify-center shrink-0"
+                  >
+                    ف
+                  </div>
+                  <div>
+                    <p id="watchCreatorName" class="text-sm font-extrabold text-ytink leading-tight"></p>
+                    <p id="watchCreatorSubs" class="text-xs text-ytmuted font-semibold mt-0.5">0 مشترك</p>
+                  </div>
+                </div>
+
+                <button
+                  id="watchSubscribeBtn"
+                  type="button"
+                  class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                >
+                  اشتراك
+                </button>
+              </div>
+
+              <!-- أزرار لايك / ديسلايك / شير الكبسولية -->
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- كبسولة لايك + ديسلايك -->
+                <div class="inline-flex items-center rounded-full bg-ytchip overflow-hidden">
+                  <button
+                    id="watchLikeBtn"
+                    type="button"
+                    class="flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold hover:bg-ytchiphover transition-colors cursor-pointer"
+                  >
+                    <span>👍</span>
+                    <span id="watchLikeCount">0</span>
+                  </button>
+                  <span class="h-5 w-[1px] bg-[#D3D3D3]"></span>
+                  <button
+                    id="watchDislikeBtn"
+                    type="button"
+                    aria-label="ديسلايك"
+                    class="flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold hover:bg-ytchiphover transition-colors cursor-pointer"
+                  >
+                    <span>👎</span>
+                    <span id="watchDislikeCount">0</span>
+                  </button>
+                </div>
+
+                <!-- زر شير (+1) -->
+                <button
+                  id="watchShareBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs sm:text-sm font-bold text-ytink transition-colors cursor-pointer"
+                >
+                  <span>↗</span>
+                  <span>مشاركة</span>
+                  <span id="watchShareCount" class="text-ytmuted">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- صندوق الوصف -->
+            <div class="bg-ytchip rounded-2xl p-3.5 text-xs sm:text-sm text-ytink space-y-1">
+              <div class="flex items-center gap-2 font-extrabold text-xs text-ytink">
+                <span id="watchVideoViews">0 مشاهدة</span>
+                <span>•</span>
+                <span id="watchVideoDate">الآن</span>
+              </div>
+              <p id="watchVideoDescription" class="text-ytink/90 leading-relaxed whitespace-pre-line mt-1"></p>
+            </div>
+
+            <!-- قسم التعليقات -->
+            <div id="watchCommentsSection" class="pt-3 space-y-4">
+              <h2 class="text-base sm:text-lg font-extrabold text-ytink">
+                <span id="commentsHeadingCount">0</span> تعليق
+              </h2>
+
+              <form id="addCommentForm" class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-ytred text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                  <span id="commentFormAvatar">ف</span>
+                </div>
+                <input
+                  id="commentTextInput"
+                  type="text"
+                  required
+                  maxlength="400"
+                  placeholder="إضافة تعليق..."
+                  class="flex-1 min-w-0 bg-transparent border-b border-[#CCCCCC] focus:border-ytink py-2 text-xs sm:text-sm text-ytink placeholder-ytmuted focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold shrink-0 cursor-pointer"
+                >
+                  تعليق
+                </button>
+              </form>
+
+              <div id="commentsListContainer" class="space-y-3 pt-1"></div>
+            </div>
+          </div>
+
+          <!-- العمود الجانبي: الفيديوهات التالية -->
+          <aside class="lg:col-span-4 space-y-3">
+            <h2 class="text-sm font-extrabold text-ytink">الفيديوهات التالية</h2>
+            <div id="nextVideosList" class="space-y-2.5"></div>
+          </aside>
+
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- العرض 4: الحساب الشخصي                                           -->
+      <!-- =============================================================== -->
+      <section id="view-profile" class="hidden pt-5 space-y-6">
+        <div class="bg-ytsurface border border-ytline rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div
+              id="profileAvatarBox"
+              class="w-16 h-16 rounded-full bg-ytred text-white text-2xl font-extrabold flex items-center justify-center shrink-0"
+            >
+              ف
+            </div>
+            <div>
+              <h1 id="profileDisplayName" class="text-lg sm:text-2xl font-extrabold text-ytink"></h1>
+              <p id="profileEmailText" class="text-xs text-ytmuted font-semibold" dir="ltr"></p>
+              <p id="profileBioText" class="text-xs sm:text-sm text-ytmuted mt-1 max-w-xl"></p>
+              <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-ytink mt-2">
+                <span><span id="profileVideosCount">0</span> فيديو</span>
+                <span>•</span>
+                <span><span id="profileSubsCount">0</span> مشترك</span>
+                <span>•</span>
+                <span><span id="profileLikesCount">0</span> لايك</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="toggleEditProfileBtn"
+              type="button"
+              class="px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+            >
+              تعديل الملف الشخصي
+            </button>
+            <button
+              id="profilePublishDeviceBtn"
+              type="button"
+              class="px-4 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold"
+            >
+              نشر فيديو من الجهاز
+            </button>
+            <button
+              id="profileLogoutBtn"
+              type="button"
+              class="px-4 py-2 rounded-full border border-[#CCCCCC] hover:bg-ytchip text-xs font-bold text-ytink"
+            >
+              تسجيل خروج
+            </button>
+          </div>
+        </div>
+
+        <form id="editProfileForm" class="hidden bg-ytsurface border border-ytline rounded-2xl p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="editProfileNameInput" class="block text-xs font-bold text-ytink mb-1">الاسم</label>
+              <input
+                id="editProfileNameInput"
+                type="text"
+                required
+                maxlength="60"
+                class="w-full bg-white text-ytink text-sm px-3.5 py-2 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="editProfileBioInput" class="block text-xs font-bold text-ytink mb-1">النبذة</label>
+              <input
+                id="editProfileBioInput"
+                type="text"
+                maxlength="180"
+                class="w-full bg-white text-ytink text-sm px-3.5 py-2 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+              />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button
+              id="cancelEditProfileBtn"
+              type="button"
+              class="px-4 py-1.5 rounded-full bg-ytchip text-xs font-bold text-ytink"
+            >
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-1.5 rounded-full bg-ytred text-white text-xs font-bold"
+            >
+              حفظ
+            </button>
+          </div>
+        </form>
+
+        <div class="space-y-4">
+          <h2 class="text-base sm:text-lg font-extrabold text-ytink">فيديوهاتي المنشورة</h2>
+          <div id="profileVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-7"></div>
+          <div id="profileEmptyVideos" class="hidden flex-col items-center justify-center text-center py-12 rounded-2xl bg-ytsurface border border-ytline">
+            <p class="text-sm font-bold text-ytink mb-3">لم تقم بنشر أي فيديو بعد</p>
+            <button
+              id="profileEmptyPublishBtn"
+              type="button"
+              class="px-5 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold"
+            >
+              نشر فيديو من الجهاز
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- العرض 5: صفحة الإشعارات                                         -->
+      <!-- =============================================================== -->
+      <section id="view-notifications" class="hidden max-w-3xl mx-auto pt-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-ytline pb-3">
+          <h1 class="text-lg sm:text-xl font-extrabold text-ytink">الإشعارات</h1>
+          <button
+            id="markAllNotifsReadBtn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+          >
+            تحديد الكل كمقروء
+          </button>
+        </div>
+
+        <div id="notificationsListContainer" class="space-y-2"></div>
+
+        <div id="notificationsEmptyState" class="hidden flex-col items-center justify-center text-center py-12 rounded-2xl bg-ytsurface border border-ytline">
+          <p class="text-sm font-bold text-ytink">لا توجد إشعارات حالياً</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. شريط التنقل السفلي للموبايل                                       -->
+  <!-- ===================================================================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ytline px-3 py-2 flex items-center justify-between gap-2">
+    <button type="button" data-nav="home" class="mobile-nav-item flex flex-col items-center justify-center gap-1 px-3 py-2 min-h-[46px] rounded-xl text-xs font-extrabold">
+      <span>الرئيسية</span>
+    </button>
+    <button type="button" data-nav="shorts" class="mobile-nav-item flex flex-col items-center justify-center gap-1 px-3 py-2 min-h-[46px] rounded-xl text-xs font-extrabold">
+      <span>شورتس</span>
+    </button>
+    <button type="button" data-nav="subscriptions" class="mobile-nav-item flex flex-col items-center justify-center gap-1 px-3 py-2 min-h-[46px] rounded-xl text-xs font-extrabold">
+      <span>الاشتراكات</span>
+    </button>
+    <button type="button" data-nav="publish" class="mobile-nav-item flex flex-col items-center justify-center gap-1 px-3 py-2 min-h-[46px] rounded-xl text-xs font-extrabold">
+      <span>نشر</span>
+    </button>
+    <button type="button" data-nav="notifications" class="mobile-nav-item relative flex flex-col items-center justify-center gap-1 px-3 py-2 min-h-[46px] rounded-xl text-xs font-extrabold">
+      <span>الإشعارات</span>
+      <span id="mobileNotifDot" class="hidden w-2 h-2 rounded-full bg-ytred absolute top-0.5 left-2"></span>
+    </button>
+    <button type="button" data-nav="profile" class="mobile-nav-item flex flex-col items-center justify-center gap-1 px-3 py-2 min-h-[46px] rounded-xl text-xs font-extrabold">
+      <span>حسابي</span>
+    </button>
+  </nav>
+
+  <!-- حاوية الإشعارات المنبثقة (Toast) -->
+  <div id="toastContainer" class="fixed bottom-16 lg:bottom-5 left-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. بوابة الترحيب وتسجيل الدخول / إنشاء حساب في منصة فيديوك         -->
+  <!-- ===================================================================== -->
+  <div
+    id="authGateOverlay"
+    class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs overflow-y-auto px-4 py-8 flex items-center justify-center"
+  >
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white border border-ytline rounded-2xl p-5 sm:p-7 shadow-2xl space-y-5">
+
+      <!-- شاشة الترحيب للزائر الجديد -->
+      <div id="welcomeStepBox" class="space-y-5 text-center">
+        <div class="space-y-2">
+          <h1 class="text-2xl font-extrabold text-ytink">أهلاً بك في منصة فيديوك</h1>
+          <p class="text-xs sm:text-sm text-ytmuted leading-relaxed">
+            انشر فيديوهاتك من جهازك وشاهد وتفاعل بسهولة في منصة فيديوك.
+          </p>
+        </div>
+
+        <button
+          id="welcomeNextBtn"
+          type="button"
+          class="w-full bg-ytred hover:bg-ytred-hover text-white text-sm font-bold py-3 px-5 rounded-full transition-colors cursor-pointer"
+        >
+          التالي
+        </button>
+      </div>
+
+      <!-- شاشة تسجيل الدخول أو إنشاء حساب -->
+      <div id="authFormsStepBox" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 id="authHeadingTitle" class="text-xl font-extrabold text-ytink">تسجيل دخول</h2>
+            <p id="authHeadingSubtitle" class="text-xs text-ytmuted mt-0.5">
+              أدخل بريدك الإلكتروني وكلمة المرور للمتابعة
+            </p>
+          </div>
+          <button
+            id="backToWelcomeBtn"
+            type="button"
+            class="text-xs font-bold px-3 py-1.5 rounded-full bg-ytchip hover:bg-ytchiphover text-ytink"
+          >
+            الترحيب
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-ytchip">
+          <button
+            id="tabLoginBtn"
+            type="button"
+            class="py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+          >
+            تسجيل دخول
+          </button>
+          <button
+            id="tabRegisterBtn"
+            type="button"
+            class="py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+          >
+            إنشاء حساب
+          </button>
+        </div>
+
+        <div
+          id="authErrorBox"
+          class="hidden p-3 rounded-xl bg-ytred-soft border border-ytred/30 text-ytred-hover text-xs font-bold leading-relaxed"
+        ></div>
+
+        <!-- نموذج تسجيل الدخول -->
+        <form id="loginAccountForm" class="space-y-3.5">
+          <div>
+            <label for="loginEmailInput" class="block text-xs font-bold text-ytink mb-1">
+              البريد الإلكتروني
+            </label>
+            <input
+              id="loginEmailInput"
+              type="email"
+              required
+              dir="ltr"
+              placeholder="name@example.com"
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none text-left"
+            />
+          </div>
+
+          <div>
+            <label for="loginPasswordInput" class="block text-xs font-bold text-ytink mb-1">
+              كلمة المرور
+            </label>
+            <input
+              id="loginPasswordInput"
+              type="password"
+              required
+              placeholder="••••••••"
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full bg-ytred hover:bg-ytred-hover text-white text-sm font-bold py-3 px-5 rounded-full transition-colors cursor-pointer"
+          >
+            تسجيل دخول
+          </button>
+        </form>
+
+        <!-- نموذج إنشاء حساب جديد -->
+        <form id="registerAccountForm" class="hidden space-y-3.5">
+          <div>
+            <label for="registerNameInput" class="block text-xs font-bold text-ytink mb-1">
+              الاسم (اختياري)
+            </label>
+            <input
+              id="registerNameInput"
+              type="text"
+              maxlength="60"
+              placeholder="اسمك في منصة فيديوك"
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="registerEmailInput" class="block text-xs font-bold text-ytink mb-1">
+              البريد الإلكتروني
+            </label>
+            <input
+              id="registerEmailInput"
+              type="email"
+              required
+              dir="ltr"
+              placeholder="name@example.com"
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none text-left"
+            />
+          </div>
+
+          <div>
+            <label for="registerPasswordInput" class="block text-xs font-bold text-ytink mb-1">
+              كلمة المرور
+            </label>
+            <input
+              id="registerPasswordInput"
+              type="password"
+              required
+              minlength="4"
+              placeholder="4 أحرف على الأقل"
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="registerConfirmPasswordInput" class="block text-xs font-bold text-ytink mb-1">
+              تأكيد كلمة المرور
+            </label>
+            <input
+              id="registerConfirmPasswordInput"
+              type="password"
+              required
+              minlength="4"
+              placeholder="أعد كتابة كلمة المرور"
+              class="w-full bg-white text-ytink placeholder-ytmuted text-sm px-3.5 py-2.5 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full bg-ytred hover:bg-ytred-hover text-white text-sm font-bold py-3 px-5 rounded-full transition-colors cursor-pointer"
+          >
+            إنشاء حساب
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4.75 نافذة تعليقات الشورتس                                            -->
+  <!-- ===================================================================== -->
+  <div
+    id="shortsCommentsModal"
+    class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+  >
+    <div class="w-full max-w-lg max-h-[82vh] bg-white border border-ytline rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between border-b border-ytline pb-2.5">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-ytink">
+            تعليقات الشورتس (<span id="shortsModalCommentCount">0</span>)
+          </h3>
+          <p id="shortsModalVideoTitle" class="text-xs text-ytmuted truncate max-w-xs"></p>
+        </div>
+        <button
+          id="closeShortsCommentsModalBtn"
+          type="button"
+          class="px-3 py-1 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink cursor-pointer"
+        >
+          إغلاق
+        </button>
+      </div>
+
+      <form id="shortsCommentForm" class="flex items-center gap-2.5">
+        <input
+          id="shortsCommentInput"
+          type="text"
+          required
+          maxlength="400"
+          placeholder="اكتب تعليقك على الشورتس..."
+          class="flex-1 min-w-0 bg-ytsurface text-ytink placeholder-ytmuted text-xs sm:text-sm px-3.5 py-2.5 rounded-full border border-[#CCCCCC] focus:border-ytink focus:outline-none"
+        />
+        <button
+          type="submit"
+          class="px-4 py-2.5 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold shrink-0 cursor-pointer"
+        >
+          إرسال
+        </button>
+      </form>
+
+      <div id="shortsCommentsList" class="flex-1 overflow-y-auto space-y-3 py-1"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4.5 نافذة إعدادات الربط السحابي (Firebase) لصاحب المنصة            -->
+  <!-- ===================================================================== -->
+  <div
+    id="firebaseConfigModal"
+    class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs overflow-y-auto px-4 py-8 flex items-center justify-center"
+  >
+    <div class="w-full max-w-lg bg-white border border-ytline rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-ytline pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-ytink">إعدادات النشر العام والمزامنة السحابية</h2>
+          <p class="text-xs text-ytmuted mt-0.5">
+            أدخل بيانات مشروع Firebase لتمكين جميع الزوار من إنشاء الحسابات ونشر الفيديوهات والتعليق بشكل مشترك.
+          </p>
+        </div>
+        <button
+          id="closeFirebaseConfigBtn"
+          type="button"
+          class="px-3 py-1 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+        >
+          إغلاق
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="firebaseJsonInput" class="block text-xs font-bold text-ytink mb-1">
+            إعدادات المشروع (JSON أو كائن firebaseConfig)
+          </label>
+          <textarea
+            id="firebaseJsonInput"
+            rows="6"
+            dir="ltr"
+            placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+            class="w-full bg-ytsurface text-ytink text-xs p-3 rounded-xl border border-[#CCCCCC] focus:border-ytink focus:outline-none font-mono text-left"
+          ></textarea>
+        </div>
+        <p id="firebaseConfigFeedback" class="hidden text-xs font-bold"></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            id="clearFirebaseConfigBtn"
+            type="button"
+            class="px-4 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink"
+          >
+            العودة للمعاينة المحلية
+          </button>
+          <button
+            id="saveFirebaseConfigBtn"
+            type="button"
+            class="px-5 py-2 rounded-full bg-ytred hover:bg-ytred-hover text-white text-xs font-bold"
+          >
+            حفظ وتفعيل المنصة العامة
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. برمجيات المنصة (Firebase العام + المعاينة المحلية الاحتياطية)   -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut as fbSignOut,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getStorage,
+      ref as storageRef,
+      uploadBytes,
+      getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'fidiok_yt_platform_v1';
+      const FB_CONFIG_STORAGE_KEY = 'fidiok_firebase_config_v1';
+      const CATEGORIES = ['الكل', 'ألعاب', 'موسيقى', 'تعليم', 'رياضة', 'تقنية', 'يوميات', 'ترفيه'];
+      const APP_ID = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'fidiok-public-platform';
+
+      // =====================================================================
+      // ضع بيانات مشروع Firebase هنا مباشرة لتفعيل المنصة العامة لجميع الزوار:
+      // (اتركها كما هي للعمل تلقائياً بوضع المعاينة المحلي أو إعدادات النافذة)
+      // =====================================================================
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: '',
+        authDomain: '',
+        projectId: '',
+        storageBucket: '',
+        messagingSenderId: '',
+        appId: ''
+      };
+
+      const localVideoBlobUrls = new Map();
+      let pendingPickedFile = null;
+      let pendingPickedBlobUrl = null;
+      let pendingPickedDurationSec = 0;
+      let reattachingVideoId = null;
+      let isPublishingVideo = false;
+
+      // حالة الاتصال السحابي بـ Firebase
+      let cloudModeActive = false;
+      let fbAuth = null;
+      let fbDb = null;
+      let fbStorage = null;
+      let unsubVideos = null;
+      let unsubUserDoc = null;
+      let unsubPublicNotifs = null;
+
+      function isValidFirebaseConfig(cfg) {
+        return Boolean(
+          cfg &&
+          typeof cfg === 'object' &&
+          typeof cfg.apiKey === 'string' &&
+          cfg.apiKey.trim().length > 0 &&
+          typeof cfg.projectId === 'string' &&
+          cfg.projectId.trim().length > 0
+        );
+      }
+
+      function readStoredFirebaseConfig() {
+        if (isValidFirebaseConfig(DEFAULT_FIREBASE_CONFIG)) {
+          return { ...DEFAULT_FIREBASE_CONFIG };
+        }
+
+        try {
+          if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            const parsedEnv = JSON.parse(__firebase_config);
+            if (isValidFirebaseConfig(parsedEnv)) {
+              return parsedEnv;
+            }
+          }
+        } catch (err) {
+          // تجاهل
+        }
+
+        try {
+          const raw = window.localStorage.getItem(FB_CONFIG_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (isValidFirebaseConfig(parsed)) {
+            return parsed;
+          }
+        } catch (err) {
+          // تجاهل
+        }
+        return null;
+      }
+
+      function parseFirebaseConfigInput(rawText) {
+        const trimmed = String(rawText || '').trim();
+        if (!trimmed) return null;
+
+        try {
+          return JSON.parse(trimmed);
+        } catch (err) {
+          const objMatch = trimmed.match(/\{[\s\S]*\}/);
+          if (!objMatch) throw new Error('تنسيق الإعدادات غير صالح.');
+          const normalized = objMatch[0]
+            .replace(/(\w+)\s*:/g, '"$1":')
+            .replace(/'/g, '"')
+            .replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(normalized);
+        }
+      }
+
+      function getDefaultState() {
+        return {
+          hasSeenWelcome: false,
+          activeUserId: null,
+          accounts: [],
+          currentUser: {
+            id: 'fidiok-user-1',
+            name: 'مستخدم فيديوك',
+            email: '',
+            bio: 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+          },
+          videos: [],
+          likedVideoIds: [],
+          dislikedVideoIds: [],
+          subscribedCreatorIds: [],
+          notifications: []
+        };
+      }
+
+      let memoryFallback = null;
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const init = getDefaultState();
+            saveState(init);
+            return init;
+          }
+          const parsed = JSON.parse(raw);
+          const base = getDefaultState();
+          return {
+            hasSeenWelcome: Boolean(parsed.hasSeenWelcome),
+            activeUserId: parsed.activeUserId || null,
+            accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+            currentUser: { ...base.currentUser, ...(parsed.currentUser || {}) },
+            videos: Array.isArray(parsed.videos) ? parsed.videos : [],
+            likedVideoIds: Array.isArray(parsed.likedVideoIds) ? parsed.likedVideoIds : [],
+            dislikedVideoIds: Array.isArray(parsed.dislikedVideoIds) ? parsed.dislikedVideoIds : [],
+            subscribedCreatorIds: Array.isArray(parsed.subscribedCreatorIds) ? parsed.subscribedCreatorIds : [],
+            notifications: Array.isArray(parsed.notifications) ? parsed.notifications : []
+          };
+        } catch (err) {
+          if (!memoryFallback) memoryFallback = getDefaultState();
+          return memoryFallback;
+        }
+      }
+
+      function saveState(nextState) {
+        memoryFallback = nextState;
+        try {
+          const safe = {
+            ...nextState,
+            videos: nextState.videos.map((v) => ({
+              ...v,
+              videoUrl: v.videoUrl && !String(v.videoUrl).startsWith('blob:') ? v.videoUrl : null
+            }))
+          };
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
+        } catch (err) {
+          // تجاهل أخطاء التخزين
+        }
+      }
+
+      let state = loadState();
+
+      function syncActiveUser() {
+        if (cloudModeActive) return;
+        if (!state.activeUserId) return;
+        const found = state.accounts.find((a) => a.id === state.activeUserId);
+        if (found) {
+          state.currentUser = {
+            id: found.id,
+            name: found.name,
+            email: found.email,
+            bio: found.bio || 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+          };
+        } else {
+          state.activeUserId = null;
+        }
+      }
+      syncActiveUser();
+
+      const ui = {
+        activeView: 'home',
+        selectedCategory: 'الكل',
+        searchQuery: '',
+        activeWatchVideoId: null,
+        activeShortsId: null,
+        activeShortsCommentVideoId: null,
+        authMode: 'login',
+        sidebarCollapsed: false
+      };
+
+      const els = {
+        deviceVideoPickerInput: document.getElementById('deviceVideoPickerInput'),
+        mobileMenuToggleBtn: document.getElementById('mobileMenuToggleBtn'),
+        sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+        sidebarNav: document.getElementById('sidebarNav'),
+        brandLogoBtn: document.getElementById('brandLogoBtn'),
+        openFirebaseConfigBtn: document.getElementById('openFirebaseConfigBtn'),
+        cloudStatusDot: document.getElementById('cloudStatusDot'),
+        cloudStatusLabel: document.getElementById('cloudStatusLabel'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        searchSubmitBtn: document.getElementById('searchSubmitBtn'),
+        headerPublishDeviceBtn: document.getElementById('headerPublishDeviceBtn'),
+        headerNotificationsBtn: document.getElementById('headerNotificationsBtn'),
+        headerNotifBadge: document.getElementById('headerNotifBadge'),
+        headerProfileBtn: document.getElementById('headerProfileBtn'),
+        headerAvatarBox: document.getElementById('headerAvatarBox'),
+        headerUserName: document.getElementById('headerUserName'),
+        headerLogoutBtn: document.getElementById('headerLogoutBtn'),
+        sidebarLogoutBtn: document.getElementById('sidebarLogoutBtn'),
+        sidebarVideoCountBadge: document.getElementById('sidebarVideoCountBadge'),
+        sidebarSubsCountBadge: document.getElementById('sidebarSubsCountBadge'),
+        sidebarNotifBadge: document.getElementById('sidebarNotifBadge'),
+        mobileNotifDot: document.getElementById('mobileNotifDot'),
+
+        authGateOverlay: document.getElementById('authGateOverlay'),
+        welcomeStepBox: document.getElementById('welcomeStepBox'),
+        welcomeNextBtn: document.getElementById('welcomeNextBtn'),
+        authFormsStepBox: document.getElementById('authFormsStepBox'),
+        authHeadingTitle: document.getElementById('authHeadingTitle'),
+        authHeadingSubtitle: document.getElementById('authHeadingSubtitle'),
+        backToWelcomeBtn: document.getElementById('backToWelcomeBtn'),
+        tabLoginBtn: document.getElementById('tabLoginBtn'),
+        tabRegisterBtn: document.getElementById('tabRegisterBtn'),
+        authErrorBox: document.getElementById('authErrorBox'),
+        loginAccountForm: document.getElementById('loginAccountForm'),
+        loginEmailInput: document.getElementById('loginEmailInput'),
+        loginPasswordInput: document.getElementById('loginPasswordInput'),
+        registerAccountForm: document.getElementById('registerAccountForm'),
+        registerNameInput: document.getElementById('registerNameInput'),
+        registerEmailInput: document.getElementById('registerEmailInput'),
+        registerPasswordInput: document.getElementById('registerPasswordInput'),
+        registerConfirmPasswordInput: document.getElementById('registerConfirmPasswordInput'),
+
+        firebaseConfigModal: document.getElementById('firebaseConfigModal'),
+        closeFirebaseConfigBtn: document.getElementById('closeFirebaseConfigBtn'),
+        firebaseJsonInput: document.getElementById('firebaseJsonInput'),
+        firebaseConfigFeedback: document.getElementById('firebaseConfigFeedback'),
+        clearFirebaseConfigBtn: document.getElementById('clearFirebaseConfigBtn'),
+        saveFirebaseConfigBtn: document.getElementById('saveFirebaseConfigBtn'),
+
+        views: {
+          home: document.getElementById('view-home'),
+          shorts: document.getElementById('view-shorts'),
+          subscriptions: document.getElementById('view-subscriptions'),
+          publish: document.getElementById('view-publish'),
+          watch: document.getElementById('view-watch'),
+          profile: document.getElementById('view-profile'),
+          notifications: document.getElementById('view-notifications')
+        },
+
+        categoryChipsContainer: document.getElementById('categoryChipsContainer'),
+        resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+        videosGrid: document.getElementById('videosGrid'),
+        emptyVideosState: document.getElementById('emptyVideosState'),
+        emptyStateTitle: document.getElementById('emptyStateTitle'),
+        emptyStateSubtitle: document.getElementById('emptyStateSubtitle'),
+        emptyPublishDeviceBtn: document.getElementById('emptyPublishDeviceBtn'),
+        emptyClearFilterBtn: document.getElementById('emptyClearFilterBtn'),
+
+        subscriptionsSummaryText: document.getElementById('subscriptionsSummaryText'),
+        subscriptionsVideosGrid: document.getElementById('subscriptionsVideosGrid'),
+        subscriptionsEmptyState: document.getElementById('subscriptionsEmptyState'),
+
+        publishVideoForm: document.getElementById('publishVideoForm'),
+        dropzoneBox: document.getElementById('dropzoneBox'),
+        pickedFileNameLabel: document.getElementById('pickedFileNameLabel'),
+        pickedFileMetaLabel: document.getElementById('pickedFileMetaLabel'),
+        chooseFileInsideFormBtn: document.getElementById('chooseFileInsideFormBtn'),
+        uploadLivePreviewBox: document.getElementById('uploadLivePreviewBox'),
+        uploadLivePreviewVideo: document.getElementById('uploadLivePreviewVideo'),
+        uploadDetectedDuration: document.getElementById('uploadDetectedDuration'),
+        publishTitleInput: document.getElementById('publishTitleInput'),
+        publishCategorySelect: document.getElementById('publishCategorySelect'),
+        publishDescriptionInput: document.getElementById('publishDescriptionInput'),
+        cancelPublishBtn: document.getElementById('cancelPublishBtn'),
+        submitPublishVideoBtn: document.getElementById('submitPublishVideoBtn'),
+        publishProgressText: document.getElementById('publishProgressText'),
+
+        backFromWatchBtn: document.getElementById('backFromWatchBtn'),
+        watchCategoryPill: document.getElementById('watchCategoryPill'),
+        watchPlayerElement: document.getElementById('watchPlayerElement'),
+        watchReattachBanner: document.getElementById('watchReattachBanner'),
+        reattachLocalVideoBtn: document.getElementById('reattachLocalVideoBtn'),
+        watchVideoTitle: document.getElementById('watchVideoTitle'),
+        watchVideoViews: document.getElementById('watchVideoViews'),
+        watchVideoDate: document.getElementById('watchVideoDate'),
+        watchCreatorAvatar: document.getElementById('watchCreatorAvatar'),
+        watchCreatorName: document.getElementById('watchCreatorName'),
+        watchCreatorSubs: document.getElementById('watchCreatorSubs'),
+        watchSubscribeBtn: document.getElementById('watchSubscribeBtn'),
+        watchLikeBtn: document.getElementById('watchLikeBtn'),
+        watchLikeCount: document.getElementById('watchLikeCount'),
+        watchDislikeBtn: document.getElementById('watchDislikeBtn'),
+        watchDislikeCount: document.getElementById('watchDislikeCount'),
+        watchShareBtn: document.getElementById('watchShareBtn'),
+        watchShareCount: document.getElementById('watchShareCount'),
+        watchVideoDescription: document.getElementById('watchVideoDescription'),
+        commentsHeadingCount: document.getElementById('commentsHeadingCount'),
+        commentFormAvatar: document.getElementById('commentFormAvatar'),
+        addCommentForm: document.getElementById('addCommentForm'),
+        commentTextInput: document.getElementById('commentTextInput'),
+        commentsListContainer: document.getElementById('commentsListContainer'),
+        nextVideosList: document.getElementById('nextVideosList'),
+
+        profileAvatarBox: document.getElementById('profileAvatarBox'),
+        profileDisplayName: document.getElementById('profileDisplayName'),
+        profileEmailText: document.getElementById('profileEmailText'),
+        profileBioText: document.getElementById('profileBioText'),
+        profileVideosCount: document.getElementById('profileVideosCount'),
+        profileSubsCount: document.getElementById('profileSubsCount'),
+        profileLikesCount: document.getElementById('profileLikesCount'),
+        toggleEditProfileBtn: document.getElementById('toggleEditProfileBtn'),
+        profilePublishDeviceBtn: document.getElementById('profilePublishDeviceBtn'),
+        profileLogoutBtn: document.getElementById('profileLogoutBtn'),
+        editProfileForm: document.getElementById('editProfileForm'),
+        editProfileNameInput: document.getElementById('editProfileNameInput'),
+        editProfileBioInput: document.getElementById('editProfileBioInput'),
+        cancelEditProfileBtn: document.getElementById('cancelEditProfileBtn'),
+        profileVideosGrid: document.getElementById('profileVideosGrid'),
+        profileEmptyVideos: document.getElementById('profileEmptyVideos'),
+        profileEmptyPublishBtn: document.getElementById('profileEmptyPublishBtn'),
+
+        homeOpenShortsBtn: document.getElementById('homeOpenShortsBtn'),
+        sidebarShortsCountBadge: document.getElementById('sidebarShortsCountBadge'),
+        shortsPublishBtn: document.getElementById('shortsPublishBtn'),
+        shortsEmptyPublishBtn: document.getElementById('shortsEmptyPublishBtn'),
+        shortsCounterLabel: document.getElementById('shortsCounterLabel'),
+        shortsFlipControls: document.getElementById('shortsFlipControls'),
+        shortsPrevBtn: document.getElementById('shortsPrevBtn'),
+        shortsNextBtn: document.getElementById('shortsNextBtn'),
+        shortsEmptyState: document.getElementById('shortsEmptyState'),
+        shortsFeedContainer: document.getElementById('shortsFeedContainer'),
+        publishTypeLongRadio: document.getElementById('publishTypeLongRadio'),
+        publishTypeShortsRadio: document.getElementById('publishTypeShortsRadio'),
+        shortsCommentsModal: document.getElementById('shortsCommentsModal'),
+        closeShortsCommentsModalBtn: document.getElementById('closeShortsCommentsModalBtn'),
+        shortsModalCommentCount: document.getElementById('shortsModalCommentCount'),
+        shortsModalVideoTitle: document.getElementById('shortsModalVideoTitle'),
+        shortsCommentForm: document.getElementById('shortsCommentForm'),
+        shortsCommentInput: document.getElementById('shortsCommentInput'),
+        shortsCommentsList: document.getElementById('shortsCommentsList'),
+
+        markAllNotifsReadBtn: document.getElementById('markAllNotifsReadBtn'),
+        notificationsListContainer: document.getElementById('notificationsListContainer'),
+        notificationsEmptyState: document.getElementById('notificationsEmptyState'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function updateCloudBadgeUI() {
+        if (cloudModeActive) {
+          els.cloudStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+          els.cloudStatusLabel.textContent = 'منصة عامة (Firebase)';
+        } else {
+          els.cloudStatusDot.className = 'w-2 h-2 rounded-full bg-[#606060]';
+          els.cloudStatusLabel.textContent = 'معاينة محلية';
+        }
+      }
+
+      // تهيئة مستمعي Firebase للمزامنة الفورية بين جميع المستخدمين
+      function detachCloudListeners() {
+        if (typeof unsubVideos === 'function') {
+          unsubVideos();
+          unsubVideos = null;
+        }
+        if (typeof unsubUserDoc === 'function') {
+          unsubUserDoc();
+          unsubUserDoc = null;
+        }
+        if (typeof unsubPublicNotifs === 'function') {
+          unsubPublicNotifs();
+          unsubPublicNotifs = null;
+        }
+      }
+
+      function attachPublicCloudListeners(userId) {
+        detachCloudListeners();
+        if (!cloudModeActive || !fbDb) return;
+
+        const videosCol = collection(fbDb, 'artifacts', APP_ID, 'public', 'data', 'videos');
+        unsubVideos = onSnapshot(
+          videosCol,
+          (snapshot) => {
+            const loaded = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data() || {};
+              loaded.push({
+                id: data.id || docSnap.id,
+                mediaType: data.mediaType === 'shorts' ? 'shorts' : 'video',
+                title: data.title || 'فيديو',
+                description: data.description || '',
+                category: data.category || 'عام',
+                creatorId: data.creatorId || '',
+                creatorName: data.creatorName || 'مستخدم فيديوك',
+                subscribers: Number(data.subscribers || 0),
+                views: Number(data.views || 0),
+                likes: Number(data.likes || 0),
+                dislikes: Number(data.dislikes || 0),
+                shares: Number(data.shares || 0),
+                durationSec: Number(data.durationSec || 0),
+                publishedAtLabel: data.publishedAtLabel || 'الآن',
+                createdAtMs: Number(data.createdAtMs || 0),
+                videoUrl: data.videoUrl || null,
+                comments: Array.isArray(data.comments) ? data.comments : []
+              });
+            });
+            loaded.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            state.videos = loaded;
+            saveState(state);
+            renderChrome();
+            if (ui.activeView === 'home') renderHomeFeed();
+            else if (ui.activeView === 'subscriptions') renderSubscriptionsView();
+            else if (ui.activeView === 'profile') renderProfileView();
+
+            if (ui.activeView === 'watch' && ui.activeWatchVideoId) {
+              const currentVid = state.videos.find((v) => v.id === ui.activeWatchVideoId);
+              if (currentVid) {
+                els.watchVideoViews.textContent = `${Number(currentVid.views || 0)} مشاهدة`;
+                updateWatchUI(currentVid.id);
+                renderWatchComments(currentVid.id);
+              }
+              renderNextVideos(ui.activeWatchVideoId);
+            }
+          },
+          () => {
+            showToast('تعذر قراءة الفيديوهات السحابية؛ تحقق من قواعد Firestore.', 'warn');
+          }
+        );
+
+        const notifsCol = collection(fbDb, 'artifacts', APP_ID, 'public', 'data', 'notifications');
+        unsubPublicNotifs = onSnapshot(
+          notifsCol,
+          (snapshot) => {
+            const list = [];
+            snapshot.forEach((docSnap) => {
+              const d = docSnap.data() || {};
+              list.push({
+                id: d.id || docSnap.id,
+                type: d.type || 'upload',
+                title: d.title || 'إشعار',
+                detail: d.detail || '',
+                videoId: d.videoId || null,
+                timeLabel: d.timeLabel || 'الآن',
+                createdAtMs: Number(d.createdAtMs || 0),
+                read: Boolean(d.read)
+              });
+            });
+            list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            state.notifications = list.slice(0, 60);
+            renderChrome();
+            if (ui.activeView === 'notifications') renderNotifications();
+          },
+          () => {}
+        );
+
+        if (userId) {
+          const userDocRef = doc(fbDb, 'artifacts', APP_ID, 'users', userId, 'profile', 'state');
+          unsubUserDoc = onSnapshot(
+            userDocRef,
+            async (snap) => {
+              if (snap.exists()) {
+                const uData = snap.data() || {};
+                state.currentUser = {
+                  id: userId,
+                  name: uData.name || state.currentUser.name || 'مستخدم فيديوك',
+                  email: uData.email || state.currentUser.email || '',
+                  bio: uData.bio || 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+                };
+                state.likedVideoIds = Array.isArray(uData.likedVideoIds) ? uData.likedVideoIds : [];
+                state.dislikedVideoIds = Array.isArray(uData.dislikedVideoIds) ? uData.dislikedVideoIds : [];
+                state.subscribedCreatorIds = Array.isArray(uData.subscribedCreatorIds) ? uData.subscribedCreatorIds : [];
+                state.activeUserId = userId;
+                state.hasSeenWelcome = true;
+                saveState(state);
+                renderChrome();
+                syncAuthGate();
+                if (ui.activeView === 'profile') renderProfileView();
+                if (ui.activeView === 'subscriptions') renderSubscriptionsView();
+                if (ui.activeWatchVideoId) updateWatchUI(ui.activeWatchVideoId);
+              } else {
+                const authUser = fbAuth && fbAuth.currentUser;
+                const fallbackName =
+                  (authUser && authUser.displayName) ||
+                  state.currentUser.name ||
+                  (authUser && authUser.email ? authUser.email.split('@')[0] : 'مستخدم فيديوك');
+                const payload = {
+                  name: fallbackName,
+                  email: (authUser && authUser.email) || state.currentUser.email || '',
+                  bio: 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.',
+                  likedVideoIds: [],
+                  dislikedVideoIds: [],
+                  subscribedCreatorIds: []
+                };
+                await setDoc(userDocRef, payload, { merge: true }).catch(() => {});
+              }
+            },
+            () => {}
+          );
+        }
+      }
+
+      async function persistUserProfileState() {
+        saveState(state);
+        if (!cloudModeActive || !fbDb || !state.activeUserId) return;
+        const userDocRef = doc(fbDb, 'artifacts', APP_ID, 'users', state.activeUserId, 'profile', 'state');
+        try {
+          await setDoc(
+            userDocRef,
+            {
+              name: state.currentUser.name,
+              email: state.currentUser.email,
+              bio: state.currentUser.bio,
+              likedVideoIds: state.likedVideoIds,
+              dislikedVideoIds: state.dislikedVideoIds,
+              subscribedCreatorIds: state.subscribedCreatorIds
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          // تجاهل أخطاء المزامنة الفورية المؤقتة
+        }
+      }
+
+      async function persistVideoDoc(video) {
+        if (!cloudModeActive || !fbDb || !video) return;
+        const vidRef = doc(fbDb, 'artifacts', APP_ID, 'public', 'data', 'videos', video.id);
+        try {
+          await setDoc(
+            vidRef,
+            {
+              id: video.id,
+              mediaType: video.mediaType === 'shorts' ? 'shorts' : 'video',
+              title: video.title,
+              description: video.description || '',
+              category: video.category || 'عام',
+              creatorId: video.creatorId || '',
+              creatorName: video.creatorName || 'مستخدم فيديوك',
+              subscribers: Number(video.subscribers || 0),
+              views: Number(video.views || 0),
+              likes: Number(video.likes || 0),
+              dislikes: Number(video.dislikes || 0),
+              shares: Number(video.shares || 0),
+              durationSec: Number(video.durationSec || 0),
+              publishedAtLabel: video.publishedAtLabel || 'الآن',
+              createdAtMs: Number(video.createdAtMs || Date.now()),
+              videoUrl: video.videoUrl || null,
+              comments: Array.isArray(video.comments) ? video.comments : []
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          // تجاهل
+        }
+      }
+
+      function initFirebaseWithConfig(cfg) {
+        detachCloudListeners();
+        try {
+          const existingApps = getApps();
+          existingApps.forEach((appInstance) => {
+            if (appInstance.name === 'fidiok-cloud-app') {
+              deleteApp(appInstance).catch(() => {});
+            }
+          });
+
+          const app = initializeApp(cfg, 'fidiok-cloud-app');
+          fbAuth = getAuth(app);
+          fbDb = getFirestore(app);
+          fbStorage = getStorage(app);
+          cloudModeActive = true;
+          updateCloudBadgeUI();
+
+          const currentFbUser = fbAuth.currentUser;
+          if (currentFbUser) {
+            state.activeUserId = currentFbUser.uid;
+            state.hasSeenWelcome = true;
+            state.currentUser = {
+              id: currentFbUser.uid,
+              name: currentFbUser.displayName || currentFbUser.email?.split('@')[0] || 'مستخدم فيديوك',
+              email: currentFbUser.email || '',
+              bio: state.currentUser.bio || 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+            };
+            attachPublicCloudListeners(currentFbUser.uid);
+          } else {
+            state.activeUserId = null;
+            attachPublicCloudListeners(null);
+            syncAuthGate();
+          }
+          return true;
+        } catch (err) {
+          cloudModeActive = false;
+          fbAuth = null;
+          fbDb = null;
+          fbStorage = null;
+          updateCloudBadgeUI();
+          return false;
+        }
+      }
+
+      // نافذة إعدادات Firebase لصاحب المنصة
+      els.openFirebaseConfigBtn.addEventListener('click', () => {
+        const stored = readStoredFirebaseConfig();
+        els.firebaseJsonInput.value = stored ? JSON.stringify(stored, null, 2) : '';
+        els.firebaseConfigFeedback.classList.add('hidden');
+        els.firebaseConfigModal.classList.remove('hidden');
+      });
+
+      els.closeFirebaseConfigBtn.addEventListener('click', () => {
+        els.firebaseConfigModal.classList.add('hidden');
+      });
+
+      els.saveFirebaseConfigBtn.addEventListener('click', () => {
+        try {
+          const parsed = parseFirebaseConfigInput(els.firebaseJsonInput.value);
+          if (!parsed || !parsed.apiKey || !parsed.projectId) {
+            els.firebaseConfigFeedback.textContent = 'تأكد من وجود apiKey و projectId داخل إعدادات Firebase.';
+            els.firebaseConfigFeedback.className = 'text-xs font-bold text-ytred-hover block';
+            return;
+          }
+          window.localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+          const ok = initFirebaseWithConfig(parsed);
+          if (!ok) {
+            els.firebaseConfigFeedback.textContent = 'تعذر تهيئة Firebase بهذه البيانات.';
+            els.firebaseConfigFeedback.className = 'text-xs font-bold text-ytred-hover block';
+            return;
+          }
+          els.firebaseConfigFeedback.textContent = 'تم تفعيل الاتصال العام بـ Firebase بنجاح.';
+          els.firebaseConfigFeedback.className = 'text-xs font-bold text-emerald-700 block';
+          showToast('تم تفعيل المنصة العامة عبر Firebase', 'success');
+          setTimeout(() => {
+            els.firebaseConfigModal.classList.add('hidden');
+          }, 600);
+        } catch (err) {
+          els.firebaseConfigFeedback.textContent = err.message || 'تعذر قراءة إعدادات JSON.';
+          els.firebaseConfigFeedback.className = 'text-xs font-bold text-ytred-hover block';
+        }
+      });
+
+      els.clearFirebaseConfigBtn.addEventListener('click', () => {
+        window.localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
+        detachCloudListeners();
+        cloudModeActive = false;
+        fbAuth = null;
+        fbDb = null;
+        fbStorage = null;
+        state = loadState();
+        syncActiveUser();
+        updateCloudBadgeUI();
+        renderChrome();
+        switchView('home');
+        syncAuthGate();
+        els.firebaseConfigModal.classList.add('hidden');
+        showToast('تمت العودة لوضع المعاينة المحلية', 'info');
+      });
+
+      // المصادقة والترحيب
+      function clearAuthError() {
+        els.authErrorBox.textContent = '';
+        els.authErrorBox.classList.add('hidden');
+      }
+
+      function showAuthError(msg) {
+        els.authErrorBox.textContent = msg;
+        els.authErrorBox.classList.remove('hidden');
+      }
+
+      function setAuthTab(mode) {
+        ui.authMode = mode;
+        clearAuthError();
+        const isLogin = mode === 'login';
+
+        els.tabLoginBtn.className = `py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+          isLogin ? 'bg-white text-ytink shadow-2xs' : 'text-ytmuted hover:text-ytink'
+        }`;
+        els.tabRegisterBtn.className = `py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+          !isLogin ? 'bg-white text-ytink shadow-2xs' : 'text-ytmuted hover:text-ytink'
+        }`;
+
+        els.authHeadingTitle.textContent = isLogin ? 'تسجيل دخول' : 'إنشاء حساب';
+        els.authHeadingSubtitle.textContent = isLogin
+          ? 'أدخل بريدك الإلكتروني وكلمة المرور للدخول إلى منصة فيديوك'
+          : 'أنشئ حساباً جديداً للبدء في منصة فيديوك';
+
+        els.loginAccountForm.classList.toggle('hidden', !isLogin);
+        els.registerAccountForm.classList.toggle('hidden', isLogin);
+      }
+
+      function showAuthGate(opts = {}) {
+        const forceWelcome = Boolean(opts.forceWelcome);
+        const mode = opts.mode || 'login';
+        els.watchPlayerElement.pause();
+        els.authGateOverlay.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+
+        if (!state.hasSeenWelcome || forceWelcome) {
+          els.welcomeStepBox.classList.remove('hidden');
+          els.authFormsStepBox.classList.add('hidden');
+        } else {
+          els.welcomeStepBox.classList.add('hidden');
+          els.authFormsStepBox.classList.remove('hidden');
+          setAuthTab(mode);
+        }
+      }
+
+      function hideAuthGate() {
+        clearAuthError();
+        els.authGateOverlay.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      function syncAuthGate() {
+        if (!state.activeUserId) {
+          showAuthGate({ forceWelcome: !state.hasSeenWelcome, mode: ui.authMode });
+        } else {
+          hideAuthGate();
+        }
+      }
+
+      els.welcomeNextBtn.addEventListener('click', () => {
+        state.hasSeenWelcome = true;
+        saveState(state);
+        els.welcomeStepBox.classList.add('hidden');
+        els.authFormsStepBox.classList.remove('hidden');
+        setAuthTab('login');
+      });
+
+      els.backToWelcomeBtn.addEventListener('click', () => {
+        clearAuthError();
+        els.authFormsStepBox.classList.add('hidden');
+        els.welcomeStepBox.classList.remove('hidden');
+      });
+
+      els.tabLoginBtn.addEventListener('click', () => setAuthTab('login'));
+      els.tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+
+      els.registerAccountForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAuthError();
+
+        const rawName = els.registerNameInput.value.trim();
+        const email = els.registerEmailInput.value.trim().toLowerCase();
+        const password = els.registerPasswordInput.value;
+        const confirmPassword = els.registerConfirmPasswordInput.value;
+
+        if (!email || !email.includes('@')) {
+          showAuthError('يرجى إدخال بريد إلكتروني صحيح.');
+          return;
+        }
+        if (password.length < 4) {
+          showAuthError('يجب أن تتكون كلمة المرور من 4 أحرف على الأقل.');
+          return;
+        }
+        if (password !== confirmPassword) {
+          showAuthError('كلمة المرور وتأكيد كلمة المرور غير متطابقين.');
+          return;
+        }
+
+        const displayName = rawName || email.split('@')[0] || 'مستخدم فيديوك';
+
+        if (cloudModeActive && fbAuth) {
+          if (password.length < 6) {
+            showAuthError('في الوضع السحابي يجب أن تكون كلمة المرور 6 أحرف على الأقل.');
+            return;
+          }
+          try {
+            const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
+            const uid = cred.user.uid;
+            await updateProfile(cred.user, { displayName }).catch(() => {});
+
+            state.activeUserId = uid;
+            state.hasSeenWelcome = true;
+            state.currentUser = {
+              id: uid,
+              name: displayName,
+              email,
+              bio: 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+            };
+            await persistUserProfileState();
+            attachPublicCloudListeners(uid);
+            els.registerAccountForm.reset();
+            renderChrome();
+            syncAuthGate();
+            switchView('home');
+            addNotification('upload', 'مرحباً بك في منصة فيديوك', `انضم ${displayName} إلى المنصة.`);
+            showToast(`أهلاً بك يا ${displayName}`, 'success');
+          } catch (err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/email-already-in-use') {
+              showAuthError('هذا البريد الإلكتروني مسجل بالفعل. قم بتبديل التبويب إلى "تسجيل دخول".');
+            } else if (code === 'auth/weak-password') {
+              showAuthError('كلمة المرور ضعيفة، استخدم 6 أحرف أو أكثر.');
+            } else {
+              showAuthError('تعذر إنشاء الحساب: ' + (err.message || 'تحقق من إعدادات Firebase Auth'));
+            }
+          }
+          return;
+        }
+
+        if (state.accounts.some((acc) => acc.email.toLowerCase() === email)) {
+          showAuthError('هذا البريد الإلكتروني مسجل بالفعل. قم بتبديل التبويب إلى "تسجيل دخول".');
+          return;
+        }
+
+        const acc = {
+          id: 'acc-' + Date.now(),
+          name: displayName,
+          email,
+          password,
+          bio: 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+        };
+
+        state.accounts.push(acc);
+        state.activeUserId = acc.id;
+        state.hasSeenWelcome = true;
+        state.currentUser = { id: acc.id, name: acc.name, email: acc.email, bio: acc.bio };
+
+        saveState(state);
+        els.registerAccountForm.reset();
+        renderChrome();
+        syncAuthGate();
+        switchView('home');
+        addNotification('upload', 'مرحباً بك في منصة فيديوك', `تم إنشاء حسابك (${email}) بنجاح.`);
+        showToast(`أهلاً بك يا ${displayName}`, 'success');
+      });
+
+      els.loginAccountForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAuthError();
+
+        const email = els.loginEmailInput.value.trim().toLowerCase();
+        const password = els.loginPasswordInput.value;
+
+        if (cloudModeActive && fbAuth) {
+          try {
+            const cred = await signInWithEmailAndPassword(fbAuth, email, password);
+            const uid = cred.user.uid;
+            let name = cred.user.displayName || email.split('@')[0] || 'مستخدم فيديوك';
+            let bio = 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.';
+            if (fbDb) {
+              const snap = await getDoc(doc(fbDb, 'artifacts', APP_ID, 'users', uid, 'profile', 'state')).catch(() => null);
+              if (snap && snap.exists()) {
+                const d = snap.data() || {};
+                if (d.name) name = d.name;
+                if (d.bio) bio = d.bio;
+              }
+            }
+            state.activeUserId = uid;
+            state.hasSeenWelcome = true;
+            state.currentUser = { id: uid, name, email, bio };
+            saveState(state);
+            attachPublicCloudListeners(uid);
+            els.loginAccountForm.reset();
+            renderChrome();
+            syncAuthGate();
+            switchView(ui.activeView || 'home');
+            showToast('تم تسجيل الدخول بنجاح', 'success');
+          } catch (err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/user-not-found') {
+              showAuthError('هذا البريد الإلكتروني غير مسجل. يمكنك إنشاء حساب جديد من تبويب "إنشاء حساب".');
+            } else if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+              showAuthError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+            } else {
+              showAuthError('تعذر تسجيل الدخول: ' + (err.message || 'حاول مرة أخرى'));
+            }
+          }
+          return;
+        }
+
+        const found = state.accounts.find((acc) => acc.email.toLowerCase() === email);
+        if (!found) {
+          showAuthError('هذا البريد الإلكتروني غير مسجل. يمكنك إنشاء حساب جديد من تبويب "إنشاء حساب".');
+          return;
+        }
+        if (found.password !== password) {
+          showAuthError('كلمة المرور غير صحيحة لهذا البريد الإلكتروني.');
+          return;
+        }
+
+        state.activeUserId = found.id;
+        state.hasSeenWelcome = true;
+        state.currentUser = {
+          id: found.id,
+          name: found.name,
+          email: found.email,
+          bio: found.bio || 'أشارك فيديوهاتي المفضلة عبر منصة فيديوك.'
+        };
+
+        saveState(state);
+        els.loginAccountForm.reset();
+        renderChrome();
+        syncAuthGate();
+        switchView(ui.activeView || 'home');
+        showToast('تم تسجيل الدخول بنجاح', 'success');
+      });
+
+      async function signOutUser() {
+        els.watchPlayerElement.pause();
+        if (cloudModeActive && fbAuth) {
+          await fbSignOut(fbAuth).catch(() => {});
+          attachPublicCloudListeners(null);
+        }
+        state.activeUserId = null;
+        ui.authMode = 'login';
+        saveState(state);
+        closeMobileSidebar();
+        renderChrome();
+        els.loginEmailInput.value = '';
+        els.loginPasswordInput.value = '';
+        showAuthGate({ forceWelcome: false, mode: 'login' });
+        showToast('تم تسجيل الخروج', 'info');
+      }
+
+      els.headerLogoutBtn.addEventListener('click', signOutUser);
+      els.sidebarLogoutBtn.addEventListener('click', signOutUser);
+      els.profileLogoutBtn.addEventListener('click', signOutUser);
+
+      // أدوات مساعدة
+      function getInitials(name) {
+        const clean = String(name || 'ف').trim();
+        if (!clean) return 'ف';
+        const parts = clean.split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] || '') + (parts[1][0] || '');
+        return clean.slice(0, 2);
+      }
+
+      function formatDuration(sec) {
+        const total = Math.max(0, Math.floor(Number(sec) || 0));
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, tone = 'info') {
+        const styles = {
+          success: 'bg-[#0F0F0F] text-white border-[#272727]',
+          info: 'bg-[#0F0F0F] text-white border-[#272727]',
+          warn: 'bg-ytred-hover text-white border-ytred'
+        };
+        const el = document.createElement('div');
+        el.className = `animate-yt-toast px-4 py-2.5 rounded-xl border text-xs font-bold shadow-lg ${styles[tone] || styles.info}`;
+        el.textContent = msg;
+        els.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2500);
+      }
+
+      function addNotification(type, title, detail, videoId = null) {
+        const notifObj = {
+          id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type,
+          title,
+          detail,
+          videoId,
+          timeLabel: 'الآن',
+          createdAtMs: Date.now(),
+          read: false
+        };
+
+        if (cloudModeActive && fbDb) {
+          const notifRef = doc(fbDb, 'artifacts', APP_ID, 'public', 'data', 'notifications', notifObj.id);
+          setDoc(notifRef, notifObj, { merge: true }).catch(() => {});
+        } else {
+          state.notifications.unshift(notifObj);
+          if (state.notifications.length > 60) {
+            state.notifications = state.notifications.slice(0, 60);
+          }
+          saveState(state);
+          renderChrome();
+          if (ui.activeView === 'notifications') renderNotifications();
+        }
+      }
+
+      function renderChrome() {
+        const shortsCount = state.videos.filter((v) => v.mediaType === 'shorts').length;
+        els.sidebarVideoCountBadge.textContent = String(state.videos.length);
+        els.sidebarShortsCountBadge.textContent = String(shortsCount);
+        els.sidebarSubsCountBadge.textContent = String(state.subscribedCreatorIds.length);
+
+        const unread = state.notifications.filter((n) => !n.read).length;
+        if (unread > 0) {
+          els.headerNotifBadge.textContent = String(unread);
+          els.headerNotifBadge.classList.remove('hidden');
+          els.headerNotifBadge.classList.add('flex');
+
+          els.sidebarNotifBadge.textContent = String(unread);
+          els.sidebarNotifBadge.classList.remove('hidden');
+
+          els.mobileNotifDot.classList.remove('hidden');
+        } else {
+          els.headerNotifBadge.classList.add('hidden');
+          els.headerNotifBadge.classList.remove('flex');
+          els.sidebarNotifBadge.classList.add('hidden');
+          els.mobileNotifDot.classList.add('hidden');
+        }
+
+        const initials = getInitials(state.currentUser.name);
+        els.headerUserName.textContent = state.currentUser.name || 'مستخدم فيديوك';
+        els.headerAvatarBox.textContent = initials;
+        els.commentFormAvatar.textContent = initials;
+      }
+
+      // طي القائمة الجانبية على الديسكتوب وفتحها على الموبايل
+      function applySidebarCollapseState() {
+        const isDesktop = window.innerWidth >= 1024;
+        if (!isDesktop) {
+          els.sidebarNav.classList.remove('lg:w-20');
+          els.sidebarNav.classList.add('lg:w-60');
+          document.querySelectorAll('.nav-label, .nav-badge, .nav-footer').forEach((el) => el.classList.remove('hidden'));
+          return;
+        }
+
+        if (ui.sidebarCollapsed) {
+          els.sidebarNav.classList.remove('lg:w-60');
+          els.sidebarNav.classList.add('lg:w-20');
+          document.querySelectorAll('.nav-label, .nav-badge, .nav-footer').forEach((el) => el.classList.add('hidden'));
+        } else {
+          els.sidebarNav.classList.remove('lg:w-20');
+          els.sidebarNav.classList.add('lg:w-60');
+          document.querySelectorAll('.nav-label, .nav-badge, .nav-footer').forEach((el) => el.classList.remove('hidden'));
+        }
+      }
+
+      function openMobileSidebar() {
+        els.sidebarNav.classList.remove('translate-x-full');
+        els.sidebarBackdrop.classList.remove('hidden');
+      }
+
+      function closeMobileSidebar() {
+        els.sidebarNav.classList.add('translate-x-full');
+        els.sidebarBackdrop.classList.add('hidden');
+      }
+
+      els.mobileMenuToggleBtn.addEventListener('click', () => {
+        if (window.innerWidth >= 1024) {
+          ui.sidebarCollapsed = !ui.sidebarCollapsed;
+          applySidebarCollapseState();
+        } else {
+          const isOpen = !els.sidebarNav.classList.contains('translate-x-full');
+          if (isOpen) closeMobileSidebar();
+          else openMobileSidebar();
+        }
+      });
+
+      window.addEventListener('resize', applySidebarCollapseState);
+      els.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+      // اختيار ونشر الفيديو من الجهاز (Firebase Storage أو معاينة محلية)
+      function openDeviceVideoPicker(reattachVidId = null, presetMediaType = null) {
+        if (!state.activeUserId) {
+          showAuthGate({ forceWelcome: !state.hasSeenWelcome, mode: 'login' });
+          return;
+        }
+        if (presetMediaType === 'shorts') {
+          els.publishTypeShortsRadio.checked = true;
+        } else if (presetMediaType === 'video') {
+          els.publishTypeLongRadio.checked = true;
+        }
+        reattachingVideoId = reattachVidId;
+        els.deviceVideoPickerInput.value = '';
+        els.deviceVideoPickerInput.click();
+      }
+
+      els.deviceVideoPickerInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+          reattachingVideoId = null;
+          return;
+        }
+
+        if (!file.type.startsWith('video/') && !/\.(mp4|webm|ogg|mov|m4v|avi|mkv)$/i.test(file.name)) {
+          showToast('يرجى اختيار ملف فيديو صالح من جهازك', 'warn');
+          reattachingVideoId = null;
+          return;
+        }
+
+        const blobUrl = URL.createObjectURL(file);
+
+        if (reattachingVideoId) {
+          const vid = state.videos.find((v) => v.id === reattachingVideoId);
+          if (vid) {
+            localVideoBlobUrls.set(vid.id, blobUrl);
+            if (!vid.videoUrl) vid.videoUrl = blobUrl;
+            if (ui.activeWatchVideoId === vid.id) {
+              els.watchReattachBanner.classList.add('hidden');
+              els.watchReattachBanner.classList.remove('flex');
+              els.watchPlayerElement.src = vid.videoUrl || blobUrl;
+              els.watchPlayerElement.play().catch(() => {});
+            }
+            showToast('تم ربط ملف الفيديو وتشغيله', 'success');
+          }
+          reattachingVideoId = null;
+          return;
+        }
+
+        pendingPickedFile = file;
+        pendingPickedBlobUrl = blobUrl;
+
+        const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        if (!els.publishTitleInput.value.trim()) {
+          els.publishTitleInput.value = cleanTitle || 'فيديو جديد';
+        }
+
+        els.pickedFileNameLabel.textContent = file.name;
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+        els.pickedFileMetaLabel.textContent = `الحجم: ${sizeMb} ميجابايت — جاهز للنشر`;
+
+        els.uploadLivePreviewBox.classList.remove('hidden');
+        els.uploadLivePreviewVideo.src = blobUrl;
+        els.uploadLivePreviewVideo.onloadedmetadata = () => {
+          pendingPickedDurationSec = Math.round(els.uploadLivePreviewVideo.duration || 0);
+          els.uploadDetectedDuration.textContent = formatDuration(pendingPickedDurationSec);
+        };
+
+        switchView('publish');
+      });
+
+      els.publishVideoForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (isPublishingVideo) return;
+        if (!pendingPickedFile || !pendingPickedBlobUrl) {
+          showToast('اختر ملف فيديو من جهازك أولاً', 'warn');
+          openDeviceVideoPicker();
+          return;
+        }
+
+        const title = els.publishTitleInput.value.trim() || 'فيديو جديد';
+        const category = els.publishCategorySelect.value || 'عام';
+        const description = els.publishDescriptionInput.value.trim() || 'فيديو منشور عبر منصة فيديوك.';
+        const videoId = 'fidiok-vid-' + Date.now();
+        const creatorName = state.currentUser.name || 'مستخدم فيديوك';
+
+        localVideoBlobUrls.set(videoId, pendingPickedBlobUrl);
+        let finalVideoUrl = pendingPickedBlobUrl;
+
+        isPublishingVideo = true;
+        els.submitPublishVideoBtn.disabled = true;
+        els.publishProgressText.classList.remove('hidden');
+
+        if (cloudModeActive && fbStorage) {
+          try {
+            els.publishProgressText.textContent = 'جاري رفع ملف الفيديو إلى التخزين السحابي...';
+            const safeName = `${videoId}-${pendingPickedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+            const fileRef = storageRef(fbStorage, `artifacts/${APP_ID}/public/videos/${safeName}`);
+            await uploadBytes(fileRef, pendingPickedFile);
+            finalVideoUrl = await getDownloadURL(fileRef);
+          } catch (err) {
+            finalVideoUrl = pendingPickedBlobUrl;
+            showToast('تعذر رفع الملف إلى Storage، تم نشره محلياً مع حفظ البيانات', 'warn');
+          }
+        }
+
+        const selectedMediaType = els.publishTypeShortsRadio.checked ? 'shorts' : 'video';
+
+        const newVideo = {
+          id: videoId,
+          mediaType: selectedMediaType,
+          title,
+          description,
+          category,
+          creatorId: state.currentUser.id,
+          creatorName,
+          subscribers: 0,
+          views: 0,
+          likes: 0,
+          dislikes: 0,
+          shares: 0,
+          durationSec: pendingPickedDurationSec,
+          publishedAtLabel: 'الآن',
+          createdAtMs: Date.now(),
+          videoUrl: finalVideoUrl,
+          comments: []
+        };
+
+        if (cloudModeActive && fbDb) {
+          els.publishProgressText.textContent = 'جاري نشر الفيديو على المنصة العامة...';
+          await persistVideoDoc(newVideo);
+        } else {
+          state.videos.unshift(newVideo);
+          saveState(state);
+        }
+
+        isPublishingVideo = false;
+        els.submitPublishVideoBtn.disabled = false;
+        els.publishProgressText.classList.add('hidden');
+        els.publishProgressText.textContent = '';
+
+        pendingPickedFile = null;
+        pendingPickedBlobUrl = null;
+        pendingPickedDurationSec = 0;
+        els.publishVideoForm.reset();
+        els.pickedFileNameLabel.textContent = 'اضغط هنا لاختيار فيديو من جهازك';
+        els.pickedFileMetaLabel.textContent = 'يدعم ملفات MP4 و WebM وغيرها مباشرةً في المتصفح';
+        els.uploadLivePreviewBox.classList.add('hidden');
+        els.uploadLivePreviewVideo.removeAttribute('src');
+
+        ui.selectedCategory = 'الكل';
+        ui.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+
+        renderChrome();
+        addNotification('upload', 'تم نشر فيديو جديد', `نشر ${creatorName} فيديو "${title}" في منصة فيديوك.`, videoId);
+        showToast('تم نشر الفيديو بنجاح', 'success');
+        switchView('home');
+      });
+
+      els.cancelPublishBtn.addEventListener('click', () => switchView('home'));
+      els.dropzoneBox.addEventListener('click', (e) => {
+        if (e.target.closest('#chooseFileInsideFormBtn')) return;
+        openDeviceVideoPicker();
+      });
+      els.chooseFileInsideFormBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDeviceVideoPicker();
+      });
+
+      // التنقل بين الأقسام
+      function pauseAllShortsVideos() {
+        els.shortsFeedContainer.querySelectorAll('video').forEach((v) => v.pause());
+      }
+
+      function switchView(viewName) {
+        if (!els.views[viewName]) return;
+        if (ui.activeView === 'watch' && viewName !== 'watch') {
+          els.watchPlayerElement.pause();
+        }
+        if (ui.activeView === 'shorts' && viewName !== 'shorts') {
+          pauseAllShortsVideos();
+        }
+
+        ui.activeView = viewName;
+        closeMobileSidebar();
+
+        Object.keys(els.views).forEach((k) => {
+          els.views[k].classList.toggle('hidden', k !== viewName);
+        });
+
+        document.querySelectorAll('.nav-pill').forEach((btn) => {
+          const active = btn.dataset.nav === viewName;
+          btn.className = `nav-pill w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors ${
+            active ? 'bg-ytchip text-ytink font-extrabold' : 'text-ytink hover:bg-ytchip font-semibold'
+          }`;
+        });
+
+        document.querySelectorAll('.mobile-nav-item').forEach((btn) => {
+          const active = btn.dataset.nav === viewName;
+          btn.className = `mobile-nav-item relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold ${
+            active ? 'bg-ytred-soft text-ytred' : 'bg-ytsurface text-ytink'
+          }`;
+        });
+
+        if (viewName === 'home') renderHomeFeed();
+        else if (viewName === 'shorts') renderShortsFeed();
+        else if (viewName === 'subscriptions') renderSubscriptionsView();
+        else if (viewName === 'profile') renderProfileView();
+        else if (viewName === 'notifications') renderNotifications();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.nav));
+      });
+      document.querySelectorAll('[data-back-home]').forEach((btn) => {
+        btn.addEventListener('click', () => switchView('home'));
+      });
+      els.brandLogoBtn.addEventListener('click', () => switchView('home'));
+
+      els.headerPublishDeviceBtn.addEventListener('click', () => openDeviceVideoPicker());
+      els.emptyPublishDeviceBtn.addEventListener('click', () => openDeviceVideoPicker());
+      els.profilePublishDeviceBtn.addEventListener('click', () => openDeviceVideoPicker());
+      els.profileEmptyPublishBtn.addEventListener('click', () => openDeviceVideoPicker());
+
+      els.headerNotificationsBtn.addEventListener('click', () => switchView('notifications'));
+      els.headerProfileBtn.addEventListener('click', () => switchView('profile'));
+
+      // البحث
+      els.searchInput.addEventListener('input', (e) => {
+        ui.searchQuery = e.target.value.trim();
+        els.clearSearchBtn.classList.toggle('hidden', ui.searchQuery.length === 0);
+        if (ui.activeView !== 'home') switchView('home');
+        else renderHomeFeed();
+      });
+
+      els.searchSubmitBtn.addEventListener('click', () => {
+        ui.searchQuery = els.searchInput.value.trim();
+        if (ui.activeView !== 'home') switchView('home');
+        else renderHomeFeed();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        ui.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderHomeFeed();
+      });
+
+      // شرائح التصنيفات
+      function renderCategoryChips() {
+        els.categoryChipsContainer.innerHTML = '';
+        CATEGORIES.forEach((cat) => {
+          const active = ui.selectedCategory === cat;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = cat;
+          btn.className = `shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            active ? 'bg-[#0F0F0F] text-white' : 'bg-ytchip hover:bg-ytchiphover text-ytink'
+          }`;
+          btn.addEventListener('click', () => {
+            ui.selectedCategory = cat;
+            renderCategoryChips();
+            renderHomeFeed();
+          });
+          els.categoryChipsContainer.appendChild(btn);
+        });
+      }
+
+      function getFilteredVideos() {
+        const q = ui.searchQuery.toLowerCase();
+        return state.videos.filter((v) => {
+          const matchCat = ui.selectedCategory === 'الكل' || v.category === ui.selectedCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          return `${v.title} ${v.category} ${v.creatorName} ${v.description}`.toLowerCase().includes(q);
+        });
+      }
+
+      // بطاقة فيديو بأسلوب يوتيوب
+      function createVideoCard(video) {
+        const card = document.createElement('article');
+        card.className = 'flex flex-col gap-2.5';
+
+        const isLiked = state.likedVideoIds.includes(video.id);
+        const isDisliked = state.dislikedVideoIds.includes(video.id);
+        const isSubscribed = state.subscribedCreatorIds.includes(video.creatorId);
+        const commentsCount = Array.isArray(video.comments) ? video.comments.length : 0;
+        const playableUrl = localVideoBlobUrls.get(video.id) || video.videoUrl;
+
+        card.innerHTML = `
+          <div
+            data-open-watch="${escapeHtml(video.id)}"
+            class="relative aspect-video w-full rounded-xl overflow-hidden bg-[#F2F2F2] cursor-pointer group"
+          >
+            ${
+              playableUrl
+                ? `<video src="${escapeHtml(playableUrl)}" preload="metadata" muted playsinline class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"></video>`
+                : `<div class="w-full h-full flex flex-col items-center justify-center text-ytmuted text-xs font-bold p-3">
+                     <span>ملف فيديو محلي</span>
+                     <span class="text-[11px] font-normal mt-0.5">اضغط لفتح المشغل</span>
+                   </div>`
+            }
+            <span class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-bold">
+              ${escapeHtml(formatDuration(video.durationSec))}
+            </span>
+            ${
+              video.mediaType === 'shorts'
+                ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-ytred text-white text-[10px] font-extrabold">شورتس</span>`
+                : ''
+            }
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-full bg-ytred text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+              ${escapeHtml(getInitials(video.creatorName))}
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <h3
+                data-open-watch="${escapeHtml(video.id)}"
+                class="text-sm font-extrabold text-ytink leading-snug line-clamp-2 cursor-pointer hover:text-[#3F3F3F]"
+              >
+                ${escapeHtml(video.title)}
+              </h3>
+              <p class="text-xs text-ytmuted font-semibold mt-1 truncate">
+                ${escapeHtml(video.creatorName)} • ${escapeHtml(video.category)}
+              </p>
+              <p class="text-xs text-ytmuted mt-0.5">
+                ${Number(video.views || 0)} مشاهدة • ${escapeHtml(video.publishedAtLabel || 'الآن')}
+              </p>
+
+              <div class="flex flex-wrap items-center gap-2.5 mt-3">
+                <button
+                  type="button"
+                  data-card-like="${escapeHtml(video.id)}"
+                  class="px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+                    isLiked ? 'bg-[#0F0F0F] text-white' : 'bg-ytchip hover:bg-ytchiphover text-ytink'
+                  }"
+                >
+                  👍 ${Number(video.likes || 0)}
+                </button>
+                <button
+                  type="button"
+                  data-card-dislike="${escapeHtml(video.id)}"
+                  class="px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+                    isDisliked ? 'bg-ytred text-white' : 'bg-ytchip hover:bg-ytchiphover text-ytink'
+                  }"
+                >
+                  👎 ${Number(video.dislikes || 0)}
+                </button>
+                <button
+                  type="button"
+                  data-card-share="${escapeHtml(video.id)}"
+                  class="px-3.5 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-extrabold text-ytink transition-colors cursor-pointer"
+                >
+                  ↗ ${Number(video.shares || 0)}
+                </button>
+                <button
+                  type="button"
+                  data-open-watch="${escapeHtml(video.id)}"
+                  class="px-3.5 py-2 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-extrabold text-ytink transition-colors cursor-pointer"
+                >
+                  💬 ${commentsCount}
+                </button>
+                <button
+                  type="button"
+                  data-card-sub="${escapeHtml(video.id)}"
+                  class="px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+                    isSubscribed ? 'bg-ytchip text-ytink border border-[#CCCCCC]' : 'bg-ytred hover:bg-ytred-hover text-white'
+                  }"
+                >
+                  ${isSubscribed ? 'مشترك' : 'اشتراك'} (${Number(video.subscribers || 0)})
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        card.querySelectorAll('[data-open-watch]').forEach((el) => {
+          el.addEventListener('click', () => openWatchView(video.id));
+        });
+        card.querySelector('[data-card-like]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleLike(video.id);
+        });
+        card.querySelector('[data-card-dislike]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleDislike(video.id);
+        });
+        card.querySelector('[data-card-share]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          shareVideo(video.id);
+        });
+        card.querySelector('[data-card-sub]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSubscribe(video.id);
+        });
+
+        return card;
+      }
+
+      function renderHomeFeed() {
+        renderCategoryChips();
+        const totalAll = state.videos.length;
+        const filtered = getFilteredVideos();
+        const hasFilter = ui.selectedCategory !== 'الكل' || ui.searchQuery.length > 0;
+
+        els.resetFiltersBtn.classList.toggle('hidden', !hasFilter);
+        els.videosGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          els.videosGrid.classList.add('hidden');
+          els.emptyVideosState.classList.remove('hidden');
+          els.emptyVideosState.classList.add('flex');
+
+          if (totalAll === 0) {
+            els.emptyStateTitle.textContent = 'لا توجد فيديوهات منشورة بعد في منصة فيديوك';
+            els.emptyStateSubtitle.textContent =
+              'اختر أي مقطع فيديو من جهازك الآن ليظهر في الصفحة الرئيسية وتتمكن من مشاهدته والتفاعل معه.';
+            els.emptyClearFilterBtn.classList.add('hidden');
+          } else {
+            els.emptyStateTitle.textContent = 'لا توجد نتائج مطابقة';
+            els.emptyStateSubtitle.textContent = 'جرّب تصنيفاً آخر أو كلمة بحث مختلفة أو انشر فيديو جديداً.';
+            els.emptyClearFilterBtn.classList.remove('hidden');
+          }
+          return;
+        }
+
+        els.emptyVideosState.classList.add('hidden');
+        els.emptyVideosState.classList.remove('flex');
+        els.videosGrid.classList.remove('hidden');
+        filtered.forEach((v) => els.videosGrid.appendChild(createVideoCard(v)));
+      }
+
+      function resetFilters() {
+        ui.selectedCategory = 'الكل';
+        ui.searchQuery = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderHomeFeed();
+      }
+
+      els.resetFiltersBtn.addEventListener('click', resetFilters);
+      els.emptyClearFilterBtn.addEventListener('click', resetFilters);
+
+      function renderSubscriptionsView() {
+        const subIds = state.subscribedCreatorIds;
+        els.subscriptionsSummaryText.textContent = `${subIds.length} قناة مشترك بها`;
+        const subVideos = state.videos.filter((v) => subIds.includes(v.creatorId));
+        els.subscriptionsVideosGrid.innerHTML = '';
+
+        if (!subVideos.length) {
+          els.subscriptionsVideosGrid.classList.add('hidden');
+          els.subscriptionsEmptyState.classList.remove('hidden');
+          els.subscriptionsEmptyState.classList.add('flex');
+          return;
+        }
+
+        els.subscriptionsEmptyState.classList.add('hidden');
+        els.subscriptionsEmptyState.classList.remove('flex');
+        els.subscriptionsVideosGrid.classList.remove('hidden');
+        subVideos.forEach((v) => els.subscriptionsVideosGrid.appendChild(createVideoCard(v)));
+      }
+
+      // صفحة المشاهدة + قائمة الفيديوهات التالية
+      async function openWatchView(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) {
+          switchView('home');
+          return;
+        }
+
+        ui.activeWatchVideoId = video.id;
+        video.views = Number(video.views || 0) + 1;
+        saveState(state);
+        if (cloudModeActive && fbDb) {
+          await persistVideoDoc(video);
+        }
+
+        switchView('watch');
+
+        els.watchCategoryPill.textContent = video.category || 'عام';
+        els.watchVideoTitle.textContent = video.title;
+        els.watchVideoViews.textContent = `${video.views} مشاهدة`;
+        els.watchVideoDate.textContent = video.publishedAtLabel || 'الآن';
+        els.watchVideoDescription.textContent = video.description || '';
+        els.watchCreatorAvatar.textContent = getInitials(video.creatorName);
+        els.watchCreatorName.textContent = video.creatorName || 'مستخدم فيديوك';
+
+        const playableUrl = localVideoBlobUrls.get(video.id) || video.videoUrl;
+        if (playableUrl) {
+          els.watchReattachBanner.classList.add('hidden');
+          els.watchReattachBanner.classList.remove('flex');
+          els.watchPlayerElement.src = playableUrl;
+          els.watchPlayerElement.play().catch(() => {});
+        } else {
+          els.watchPlayerElement.removeAttribute('src');
+          els.watchPlayerElement.load();
+          els.watchReattachBanner.classList.remove('hidden');
+          els.watchReattachBanner.classList.add('flex');
+        }
+
+        updateWatchUI(video.id);
+        renderWatchComments(video.id);
+        renderNextVideos(video.id);
+      }
+
+      function renderNextVideos(currentId) {
+        const others = state.videos.filter((v) => v.id !== currentId);
+        els.nextVideosList.innerHTML = '';
+
+        if (!others.length) {
+          els.nextVideosList.innerHTML = `
+            <div class="p-4 rounded-xl bg-ytsurface border border-ytline text-xs text-ytmuted text-center">
+              انشر فيديوهات إضافية من جهازك لتظهر في قائمة الفيديوهات التالية.
+            </div>
+          `;
+          return;
+        }
+
+        others.forEach((v) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-2.5 cursor-pointer group p-1 rounded-xl hover:bg-ytsurface transition-colors';
+          const url = localVideoBlobUrls.get(v.id) || v.videoUrl;
+          row.innerHTML = `
+            <div class="relative w-40 aspect-video rounded-lg overflow-hidden bg-ytchip shrink-0">
+              ${
+                url
+                  ? `<video src="${escapeHtml(url)}" preload="metadata" muted playsinline class="w-full h-full object-cover"></video>`
+                  : `<div class="w-full h-full flex items-center justify-center text-[10px] text-ytmuted font-bold">فيديو</div>`
+              }
+              <span class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold">
+                ${escapeHtml(formatDuration(v.durationSec))}
+              </span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-ytink line-clamp-2 group-hover:text-ytred transition-colors">
+                ${escapeHtml(v.title)}
+              </p>
+              <p class="text-[11px] text-ytmuted font-semibold mt-1 truncate">${escapeHtml(v.creatorName)}</p>
+              <p class="text-[11px] text-ytmuted">${Number(v.views || 0)} مشاهدة</p>
+            </div>
+          `;
+          row.addEventListener('click', () => openWatchView(v.id));
+          els.nextVideosList.appendChild(row);
+        });
+      }
+
+      els.backFromWatchBtn.addEventListener('click', () => {
+        els.watchPlayerElement.pause();
+        switchView('home');
+      });
+
+      els.reattachLocalVideoBtn.addEventListener('click', () => {
+        if (ui.activeWatchVideoId) openDeviceVideoPicker(ui.activeWatchVideoId);
+      });
+
+      function updateWatchUI(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+
+        const isLiked = state.likedVideoIds.includes(videoId);
+        const isDisliked = state.dislikedVideoIds.includes(videoId);
+        const isSubscribed = state.subscribedCreatorIds.includes(video.creatorId);
+        const commentsCount = Array.isArray(video.comments) ? video.comments.length : 0;
+
+        els.watchCreatorSubs.textContent = `${Number(video.subscribers || 0)} مشترك`;
+        els.watchSubscribeBtn.textContent = isSubscribed ? 'مشترك' : 'اشتراك';
+        els.watchSubscribeBtn.className = `px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+          isSubscribed ? 'bg-ytchip hover:bg-ytchiphover text-ytink' : 'bg-[#0F0F0F] hover:bg-[#272727] text-white'
+        }`;
+
+        els.watchLikeCount.textContent = String(Number(video.likes || 0));
+        els.watchLikeBtn.className = `flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+          isLiked ? 'bg-[#0F0F0F] text-white' : 'text-ytink hover:bg-ytchiphover'
+        }`;
+
+        els.watchDislikeCount.textContent = String(Number(video.dislikes || 0));
+        els.watchDislikeBtn.className = `flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+          isDisliked ? 'bg-ytred text-white' : 'text-ytink hover:bg-ytchiphover'
+        }`;
+
+        els.watchShareCount.textContent = String(Number(video.shares || 0));
+        els.commentsHeadingCount.textContent = String(commentsCount);
+      }
+
+      async function refreshEngagement(videoId) {
+        await persistUserProfileState();
+        const vid = state.videos.find((v) => v.id === videoId);
+        if (vid) await persistVideoDoc(vid);
+
+        renderChrome();
+        if (ui.activeView === 'home') renderHomeFeed();
+        else if (ui.activeView === 'subscriptions') renderSubscriptionsView();
+        else if (ui.activeView === 'profile') renderProfileView();
+
+        if (ui.activeWatchVideoId === videoId) updateWatchUI(videoId);
+      }
+
+      async function toggleLike(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+
+        const lIdx = state.likedVideoIds.indexOf(videoId);
+        const dIdx = state.dislikedVideoIds.indexOf(videoId);
+
+        if (lIdx === -1) {
+          state.likedVideoIds.push(videoId);
+          video.likes = Number(video.likes || 0) + 1;
+          if (dIdx !== -1) {
+            state.dislikedVideoIds.splice(dIdx, 1);
+            video.dislikes = Math.max(0, Number(video.dislikes || 0) - 1);
+          }
+          showToast('تم إضافة لايك (+1)', 'success');
+          addNotification('like', 'لايك (+1)', `أعجب ${state.currentUser.name} بفيديو "${video.title}"`, video.id);
+        } else {
+          state.likedVideoIds.splice(lIdx, 1);
+          video.likes = Math.max(0, Number(video.likes || 0) - 1);
+          showToast('تم إزالة اللايك (-1)', 'info');
+        }
+        await refreshEngagement(videoId);
+      }
+
+      async function toggleDislike(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+
+        const dIdx = state.dislikedVideoIds.indexOf(videoId);
+        const lIdx = state.likedVideoIds.indexOf(videoId);
+
+        if (dIdx === -1) {
+          state.dislikedVideoIds.push(videoId);
+          video.dislikes = Number(video.dislikes || 0) + 1;
+          if (lIdx !== -1) {
+            state.likedVideoIds.splice(lIdx, 1);
+            video.likes = Math.max(0, Number(video.likes || 0) - 1);
+          }
+          showToast('تم إضافة ديسلايك (+1)', 'info');
+          addNotification('dislike', 'ديسلايك (+1)', `تم تسجيل ديسلايك على "${video.title}"`, video.id);
+        } else {
+          state.dislikedVideoIds.splice(dIdx, 1);
+          video.dislikes = Math.max(0, Number(video.dislikes || 0) - 1);
+          showToast('تم إزالة الديسلايك (-1)', 'info');
+        }
+        await refreshEngagement(videoId);
+      }
+
+      async function toggleSubscribe(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+
+        const creatorId = video.creatorId;
+        const idx = state.subscribedCreatorIds.indexOf(creatorId);
+
+        if (idx === -1) {
+          state.subscribedCreatorIds.push(creatorId);
+          video.subscribers = Number(video.subscribers || 0) + 1;
+          showToast(`تم الاشتراك في ${video.creatorName} (+1)`, 'success');
+          addNotification('subscribe', 'اشتراك (+1)', `اشترك ${state.currentUser.name} في "${video.creatorName}"`, video.id);
+        } else {
+          state.subscribedCreatorIds.splice(idx, 1);
+          video.subscribers = Math.max(0, Number(video.subscribers || 0) - 1);
+          showToast('تم إلغاء الاشتراك (-1)', 'info');
+        }
+        await refreshEngagement(videoId);
+      }
+
+      async function shareVideo(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+
+        video.shares = Number(video.shares || 0) + 1;
+        let copied = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = `${video.title} — ${window.location.href}`;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) {
+          copied = false;
+        }
+
+        addNotification('share', 'مشاركة (+1)', `شارك ${state.currentUser.name} فيديو "${video.title}"`, video.id);
+        await refreshEngagement(videoId);
+        showToast(copied ? 'تم نسخ الرابط وزيادة عداد المشاركة (+1)' : 'تمت المشاركة (+1)', 'success');
+      }
+
+      els.watchLikeBtn.addEventListener('click', () => ui.activeWatchVideoId && toggleLike(ui.activeWatchVideoId));
+      els.watchDislikeBtn.addEventListener('click', () => ui.activeWatchVideoId && toggleDislike(ui.activeWatchVideoId));
+      els.watchSubscribeBtn.addEventListener('click', () => ui.activeWatchVideoId && toggleSubscribe(ui.activeWatchVideoId));
+      els.watchShareBtn.addEventListener('click', () => ui.activeWatchVideoId && shareVideo(ui.activeWatchVideoId));
+
+      function renderWatchComments(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+        const comments = Array.isArray(video.comments) ? video.comments : [];
+        els.commentsHeadingCount.textContent = String(comments.length);
+        els.commentsListContainer.innerHTML = '';
+
+        if (!comments.length) {
+          els.commentsListContainer.innerHTML = `
+            <p class="text-xs text-ytmuted py-3">لا توجد تعليقات بعد.</p>
+          `;
+          return;
+        }
+
+        comments.forEach((c) => {
+          const div = document.createElement('div');
+          div.className = 'flex items-start gap-3 py-1';
+          div.innerHTML = `
+            <div class="w-8 h-8 rounded-full bg-ytchip text-ytink text-xs font-extrabold flex items-center justify-center shrink-0">
+              ${escapeHtml(getInitials(c.authorName))}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-ytink">${escapeHtml(c.authorName)}</span>
+                <span class="text-[11px] text-ytmuted">${escapeHtml(c.timeLabel || 'الآن')}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-ytink mt-0.5 break-words">${escapeHtml(c.text)}</p>
+            </div>
+          `;
+          els.commentsListContainer.appendChild(div);
+        });
+      }
+
+      els.addCommentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const video = state.videos.find((v) => v.id === ui.activeWatchVideoId);
+        if (!video) return;
+        const text = els.commentTextInput.value.trim();
+        if (!text) return;
+
+        const authorName = state.currentUser.name || 'مستخدم فيديوك';
+        if (!Array.isArray(video.comments)) video.comments = [];
+        video.comments.unshift({
+          id: 'cmt-' + Date.now(),
+          authorName,
+          text,
+          timeLabel: 'الآن'
+        });
+
+        els.commentTextInput.value = '';
+        saveState(state);
+        if (cloudModeActive && fbDb) {
+          await persistVideoDoc(video);
+        }
+        renderWatchComments(video.id);
+        addNotification('comment', 'تعليق جديد', `علّق ${authorName} على "${video.title}"`, video.id);
+        showToast('تم إضافة التعليق', 'success');
+      });
+
+      // الحساب الشخصي
+      function renderProfileView() {
+        const u = state.currentUser;
+        const mine = state.videos.filter((v) => v.creatorId === u.id);
+        const totalSubs = mine.reduce((acc, v) => acc + Number(v.subscribers || 0), 0);
+        const totalLikes = mine.reduce((acc, v) => acc + Number(v.likes || 0), 0);
+
+        els.profileAvatarBox.textContent = getInitials(u.name);
+        els.profileDisplayName.textContent = u.name || 'مستخدم فيديوك';
+        els.profileEmailText.textContent = u.email || '';
+        els.profileBioText.textContent = u.bio || '';
+        els.profileVideosCount.textContent = String(mine.length);
+        els.profileSubsCount.textContent = String(totalSubs);
+        els.profileLikesCount.textContent = String(totalLikes);
+
+        els.profileVideosGrid.innerHTML = '';
+        if (!mine.length) {
+          els.profileVideosGrid.classList.add('hidden');
+          els.profileEmptyVideos.classList.remove('hidden');
+          els.profileEmptyVideos.classList.add('flex');
+        } else {
+          els.profileEmptyVideos.classList.add('hidden');
+          els.profileEmptyVideos.classList.remove('flex');
+          els.profileVideosGrid.classList.remove('hidden');
+          mine.forEach((v) => els.profileVideosGrid.appendChild(createVideoCard(v)));
+        }
+      }
+
+      els.toggleEditProfileBtn.addEventListener('click', () => {
+        els.editProfileNameInput.value = state.currentUser.name || '';
+        els.editProfileBioInput.value = state.currentUser.bio || '';
+        els.editProfileForm.classList.toggle('hidden');
+      });
+
+      els.cancelEditProfileBtn.addEventListener('click', () => {
+        els.editProfileForm.classList.add('hidden');
+      });
+
+      els.editProfileForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nextName = els.editProfileNameInput.value.trim();
+        if (!nextName) return;
+
+        const prevName = state.currentUser.name;
+        state.currentUser.name = nextName;
+        state.currentUser.bio = els.editProfileBioInput.value.trim();
+
+        const updatedVideos = [];
+        state.videos.forEach((v) => {
+          if (v.creatorId === state.currentUser.id && v.creatorName === prevName) {
+            v.creatorName = nextName;
+            updatedVideos.push(v);
+          }
+        });
+
+        const acc = state.accounts.find((a) => a.id === state.currentUser.id);
+        if (acc) {
+          acc.name = nextName;
+          acc.bio = state.currentUser.bio;
+        }
+
+        await persistUserProfileState();
+        if (cloudModeActive && fbDb && updatedVideos.length) {
+          await Promise.all(updatedVideos.map((v) => persistVideoDoc(v)));
+        }
+
+        els.editProfileForm.classList.add('hidden');
+        renderChrome();
+        renderProfileView();
+        showToast('تم حفظ بيانات الحساب', 'success');
+      });
+
+      // الإشعارات
+      function renderNotifications() {
+        els.notificationsListContainer.innerHTML = '';
+        if (!state.notifications.length) {
+          els.notificationsEmptyState.classList.remove('hidden');
+          els.notificationsEmptyState.classList.add('flex');
+          return;
+        }
+
+        els.notificationsEmptyState.classList.add('hidden');
+        els.notificationsEmptyState.classList.remove('flex');
+
+        state.notifications.forEach((n) => {
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${
+            n.read ? 'bg-white border-ytline' : 'bg-ytsurface border-[#CCCCCC]'
+          }`;
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-extrabold text-ytink">${escapeHtml(n.title)}</p>
+              <p class="text-xs text-ytmuted mt-0.5 break-words">${escapeHtml(n.detail)}</p>
+            </div>
+            ${
+              n.videoId
+                ? `<button type="button" data-nwatch="${escapeHtml(n.videoId)}" class="shrink-0 px-3 py-1.5 rounded-full bg-ytchip hover:bg-ytchiphover text-xs font-bold text-ytink">مشاهدة</button>`
+                : ''
+            }
+          `;
+          const btn = row.querySelector('[data-nwatch]');
+          if (btn) {
+            btn.addEventListener('click', () => {
+              n.read = true;
+              saveState(state);
+              if (cloudModeActive && fbDb) {
+                updateDoc(doc(fbDb, 'artifacts', APP_ID, 'public', 'data', 'notifications', n.id), { read: true }).catch(() => {});
+              }
+              renderChrome();
+              renderNotifications();
+              openWatchView(n.videoId);
+            });
+          }
+          els.notificationsListContainer.appendChild(row);
+        });
+      }
+
+      els.markAllNotifsReadBtn.addEventListener('click', () => {
+        state.notifications.forEach((n) => {
+          n.read = true;
+          if (cloudModeActive && fbDb) {
+            updateDoc(doc(fbDb, 'artifacts', APP_ID, 'public', 'data', 'notifications', n.id), { read: true }).catch(() => {});
+          }
+        });
+        saveState(state);
+        renderChrome();
+        renderNotifications();
+      });
+
+      // شورتس: عرض عمودي 9:16 + تقليب تلقائي وتشغيل الشورتس الظاهر
+      let currentShortsIndex = 0;
+
+      function getShortsVideos() {
+        return state.videos.filter((v) => v.mediaType === 'shorts');
+      }
+
+      function updateShortsCounter(total) {
+        if (!els.shortsCounterLabel) return;
+        if (total <= 0) {
+          els.shortsCounterLabel.textContent = '0 / 0';
+          return;
+        }
+        els.shortsCounterLabel.textContent = `${Math.min(currentShortsIndex + 1, total)} / ${total}`;
+      }
+
+      function activateSlideVideo(activeIdx) {
+        const slides = Array.from(els.shortsFeedContainer.querySelectorAll('.shorts-slide-item'));
+        slides.forEach((sl, idx) => {
+          const vid = sl.querySelector('video');
+          if (!vid) return;
+          if (idx === activeIdx) {
+            ui.activeShortsId = sl.dataset.shortId || null;
+            vid.play().catch(() => {});
+          } else {
+            vid.pause();
+          }
+        });
+      }
+
+      function flipToShortIndex(targetIndex) {
+        const slides = Array.from(els.shortsFeedContainer.querySelectorAll('.shorts-slide-item'));
+        if (!slides.length) return;
+        const clamped = Math.max(0, Math.min(targetIndex, slides.length - 1));
+        currentShortsIndex = clamped;
+        const targetSlide = slides[clamped];
+        els.shortsFeedContainer.scrollTo({
+          top: targetSlide.offsetTop,
+          behavior: 'smooth'
+        });
+        activateSlideVideo(clamped);
+        updateShortsCounter(slides.length);
+      }
+
+      let shortsScrollTimer = null;
+      els.shortsFeedContainer.addEventListener('scroll', () => {
+        if (shortsScrollTimer) clearTimeout(shortsScrollTimer);
+        shortsScrollTimer = setTimeout(() => {
+          const slides = Array.from(els.shortsFeedContainer.querySelectorAll('.shorts-slide-item'));
+          if (!slides.length) return;
+          const containerTop = els.shortsFeedContainer.scrollTop;
+          const slideHeight = slides[0].clientHeight || 1;
+          const nearest = Math.max(0, Math.min(Math.round(containerTop / slideHeight), slides.length - 1));
+          currentShortsIndex = nearest;
+          updateShortsCounter(slides.length);
+          activateSlideVideo(nearest);
+        }, 90);
+      });
+
+      els.shortsPrevBtn.addEventListener('click', () => flipToShortIndex(currentShortsIndex - 1));
+      els.shortsNextBtn.addEventListener('click', () => flipToShortIndex(currentShortsIndex + 1));
+
+      function renderShortsFeed() {
+        const shortsList = getShortsVideos();
+        els.shortsFeedContainer.innerHTML = '';
+
+        if (!shortsList.length) {
+          currentShortsIndex = 0;
+          updateShortsCounter(0);
+          els.shortsFlipControls.classList.add('hidden');
+          els.shortsFeedContainer.classList.add('hidden');
+          els.shortsEmptyState.classList.remove('hidden');
+          els.shortsEmptyState.classList.add('flex');
+          return;
+        }
+
+        els.shortsEmptyState.classList.add('hidden');
+        els.shortsEmptyState.classList.remove('flex');
+        els.shortsFeedContainer.classList.remove('hidden');
+        els.shortsFlipControls.classList.remove('hidden');
+        els.shortsFlipControls.classList.add('sm:flex');
+
+        if (currentShortsIndex >= shortsList.length) {
+          currentShortsIndex = 0;
+        }
+        updateShortsCounter(shortsList.length);
+
+        shortsList.forEach((shortVid, idx) => {
+          const isLiked = state.likedVideoIds.includes(shortVid.id);
+          const isDisliked = state.dislikedVideoIds.includes(shortVid.id);
+          const isSubscribed = state.subscribedCreatorIds.includes(shortVid.creatorId);
+          const commentsCount = Array.isArray(shortVid.comments) ? shortVid.comments.length : 0;
+          const playableUrl = localVideoBlobUrls.get(shortVid.id) || shortVid.videoUrl;
+
+          const slide = document.createElement('div');
+          slide.className = 'shorts-slide-item w-full flex items-center justify-center py-1';
+          slide.dataset.shortId = shortVid.id;
+
+          slide.innerHTML = `
+            <div class="shorts-vertical-stage relative bg-[#0F0F0F] text-white rounded-2xl overflow-hidden shadow-xl border border-[#272727] flex items-center justify-center">
+              ${
+                playableUrl
+                  ? `<video
+                       src="${escapeHtml(playableUrl)}"
+                       controls
+                       loop
+                       playsinline
+                       ${idx === currentShortsIndex ? 'autoplay' : ''}
+                       class="w-full h-full object-cover bg-black"
+                     ></video>`
+                  : `<div class="p-6 text-center text-xs text-white/85 space-y-2.5">
+                       <p class="font-bold">ملف الشورتس غير مرتبط بعد إعادة التحميل</p>
+                       <button type="button" data-short-reattach="${escapeHtml(shortVid.id)}" class="px-4 py-2 rounded-full bg-ytred text-white text-xs font-bold cursor-pointer">
+                         اختيار الملف من الجهاز
+                       </button>
+                     </div>`
+              }
+
+              <div class="pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-xs text-white text-[11px] font-extrabold">
+                  Shorts • ${escapeHtml(shortVid.category || 'عام')}
+                </span>
+                <span class="px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">
+                  ${idx + 1} / ${shortsList.length}
+                </span>
+              </div>
+
+              <div class="absolute left-3 bottom-28 z-10 flex flex-col items-center gap-4">
+                <button
+                  type="button"
+                  data-short-like="${escapeHtml(shortVid.id)}"
+                  class="w-13 h-13 rounded-full flex flex-col items-center justify-center text-xs font-extrabold shadow-md transition-colors cursor-pointer ${
+                    isLiked ? 'bg-white text-[#0F0F0F]' : 'bg-black/65 hover:bg-black/85 text-white'
+                  }"
+                >
+                  <span>👍</span>
+                  <span>${Number(shortVid.likes || 0)}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-short-dislike="${escapeHtml(shortVid.id)}"
+                  class="w-13 h-13 rounded-full flex flex-col items-center justify-center text-xs font-extrabold shadow-md transition-colors cursor-pointer ${
+                    isDisliked ? 'bg-ytred text-white' : 'bg-black/65 hover:bg-black/85 text-white'
+                  }"
+                >
+                  <span>👎</span>
+                  <span>${Number(shortVid.dislikes || 0)}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-short-comment="${escapeHtml(shortVid.id)}"
+                  class="w-13 h-13 rounded-full bg-black/65 hover:bg-black/85 text-white flex flex-col items-center justify-center text-xs font-extrabold shadow-md transition-colors cursor-pointer"
+                >
+                  <span>💬</span>
+                  <span>${commentsCount}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-short-share="${escapeHtml(shortVid.id)}"
+                  class="w-13 h-13 rounded-full bg-black/65 hover:bg-black/85 text-white flex flex-col items-center justify-center text-xs font-extrabold shadow-md transition-colors cursor-pointer"
+                >
+                  <span>↗</span>
+                  <span>${Number(shortVid.shares || 0)}</span>
+                </button>
+              </div>
+
+              <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-3.5 pt-10 flex items-end justify-between gap-2.5">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-full bg-ytred text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                      ${escapeHtml(getInitials(shortVid.creatorName))}
+                    </span>
+                    <span class="text-xs font-extrabold text-white truncate">${escapeHtml(shortVid.creatorName)}</span>
+                  </div>
+                  <h2 class="text-xs sm:text-sm font-extrabold text-white leading-snug line-clamp-2">${escapeHtml(shortVid.title)}</h2>
+                  ${
+                    shortVid.description
+                      ? `<p class="text-[11px] text-white/75 line-clamp-1">${escapeHtml(shortVid.description)}</p>`
+                      : ''
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  data-short-sub="${escapeHtml(shortVid.id)}"
+                  class="shrink-0 px-4 py-2.5 rounded-full text-xs sm:text-sm font-extrabold shadow-md transition-colors cursor-pointer ${
+                    isSubscribed ? 'bg-white/20 text-white border border-white/30' : 'bg-ytred hover:bg-ytred-hover text-white'
+                  }"
+                >
+                  ${isSubscribed ? 'مشترك' : 'اشتراك'} (${Number(shortVid.subscribers || 0)})
+                </button>
+              </div>
+            </div>
+          `;
+
+          const vidEl = slide.querySelector('video');
+          if (vidEl) {
+            vidEl.addEventListener('play', () => {
+              currentShortsIndex = idx;
+              ui.activeShortsId = shortVid.id;
+              updateShortsCounter(shortsList.length);
+              els.shortsFeedContainer.querySelectorAll('video').forEach((other) => {
+                if (other !== vidEl) other.pause();
+              });
+            });
+          }
+
+          const reattachBtn = slide.querySelector('[data-short-reattach]');
+          if (reattachBtn) {
+            reattachBtn.addEventListener('click', () => openDeviceVideoPicker(shortVid.id, 'shorts'));
+          }
+
+          slide.querySelector('[data-short-like]').addEventListener('click', async () => {
+            await toggleLike(shortVid.id);
+            renderShortsFeed();
+          });
+
+          slide.querySelector('[data-short-dislike]').addEventListener('click', async () => {
+            await toggleDislike(shortVid.id);
+            renderShortsFeed();
+          });
+
+          slide.querySelector('[data-short-sub]').addEventListener('click', async () => {
+            await toggleSubscribe(shortVid.id);
+            renderShortsFeed();
+          });
+
+          slide.querySelector('[data-short-share]').addEventListener('click', async () => {
+            await shareVideo(shortVid.id);
+            renderShortsFeed();
+          });
+
+          slide.querySelector('[data-short-comment]').addEventListener('click', () => {
+            openShortsCommentsModal(shortVid.id);
+          });
+
+          els.shortsFeedContainer.appendChild(slide);
+        });
+
+        requestAnimationFrame(() => {
+          const slides = Array.from(els.shortsFeedContainer.querySelectorAll('.shorts-slide-item'));
+          if (slides[currentShortsIndex]) {
+            els.shortsFeedContainer.scrollTop = slides[currentShortsIndex].offsetTop;
+            activateSlideVideo(currentShortsIndex);
+          }
+        });
+      }
+
+      function openShortsCommentsModal(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+        ui.activeShortsCommentVideoId = videoId;
+        els.shortsModalVideoTitle.textContent = video.title;
+        renderShortsModalComments(videoId);
+        els.shortsCommentsModal.classList.remove('hidden');
+      }
+
+      function renderShortsModalComments(videoId) {
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+        const comments = Array.isArray(video.comments) ? video.comments : [];
+        els.shortsModalCommentCount.textContent = String(comments.length);
+        els.shortsCommentsList.innerHTML = '';
+
+        if (!comments.length) {
+          els.shortsCommentsList.innerHTML = '<p class="text-xs text-ytmuted py-3">لا توجد تعليقات بعد على هذا الشورتس.</p>';
+          return;
+        }
+
+        comments.forEach((c) => {
+          const item = document.createElement('div');
+          item.className = 'p-2.5 rounded-xl bg-ytsurface border border-ytline';
+          item.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-extrabold text-ytink">
+              <span>${escapeHtml(c.authorName)}</span>
+              <span class="text-[11px] text-ytmuted font-semibold">${escapeHtml(c.timeLabel || 'الآن')}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-ytink mt-1 break-words">${escapeHtml(c.text)}</p>
+          `;
+          els.shortsCommentsList.appendChild(item);
+        });
+      }
+
+      els.closeShortsCommentsModalBtn.addEventListener('click', () => {
+        els.shortsCommentsModal.classList.add('hidden');
+        ui.activeShortsCommentVideoId = null;
+      });
+
+      els.shortsCommentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const videoId = ui.activeShortsCommentVideoId;
+        const video = state.videos.find((v) => v.id === videoId);
+        if (!video) return;
+        const text = els.shortsCommentInput.value.trim();
+        if (!text) return;
+
+        const authorName = state.currentUser.name || 'مستخدم فيديوك';
+        if (!Array.isArray(video.comments)) video.comments = [];
+        video.comments.unshift({
+          id: 'cmt-' + Date.now(),
+          authorName,
+          text,
+          timeLabel: 'الآن'
+        });
+
+        els.shortsCommentInput.value = '';
+        saveState(state);
+        if (cloudModeActive && fbDb) {
+          await persistVideoDoc(video);
+        }
+        renderShortsModalComments(video.id);
+        if (ui.activeView === 'shorts') renderShortsFeed();
+        addNotification('comment', 'تعليق على شورتس', `علّق ${authorName} على شورتس "${video.title}"`, video.id);
+        showToast('تم إضافة التعليق', 'success');
+      });
+
+      els.homeOpenShortsBtn.addEventListener('click', () => switchView('shorts'));
+      els.shortsPublishBtn.addEventListener('click', () => openDeviceVideoPicker(null, 'shorts'));
+      els.shortsEmptyPublishBtn.addEventListener('click', () => openDeviceVideoPicker(null, 'shorts'));
+
+      // بدء التشغيل
+      applySidebarCollapseState();
+      renderChrome();
+      switchView('home');
+
+      const initialFbConfig = readStoredFirebaseConfig();
+      if (initialFbConfig) {
+        initFirebaseWithConfig(initialFbConfig);
+      } else {
+        updateCloudBadgeUI();
+        syncAuthGate();
+      }
+    })();
+  </script>
+</body>
+</html>
